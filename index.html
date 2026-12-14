@@ -1,0 +1,1534 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Back to the Kitchen Simulator</title>
+<meta name="description" content="Freezer meals to chicken Parmesan. Twelve lessons, one kitchen, no delivery.">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--background); color: var(--foreground); font-family: ui-monospace, "JetBrainsMono Nerd Font", monospace; }
+  canvas { display: block; }
+  #hud { position: fixed; inset: 16px 20px auto 20px; display: flex; justify-content: space-between; font-size: 20px; pointer-events: none; }
+  .screen { position: fixed; inset: 0; display: none; place-items: center; text-align: center; pointer-events: none; background: color-mix(in srgb, var(--background) 45%, transparent); }
+  .screen.show { display: grid; }
+  .screen > div { padding: 28px 44px; border-radius: 14px; background: color-mix(in srgb, var(--background) 88%, transparent); border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent); }
+  .screen button, .screen [data-click] { pointer-events: auto; }
+  .screen h1 { margin: 0 0 16px; font-size: 64px; letter-spacing: 4px; color: var(--accent); }
+  .screen p { margin: 8px 0; font-size: 18px; }
+  .key { color: var(--accent); }
+  .dim { color: color-mix(in srgb, var(--foreground) 55%, var(--background)); }
+  #help table { margin: 12px auto; border-spacing: 20px 6px; font-size: 18px; text-align: left; }
+:root{--ink:#182646;--cream:#fff7dc;--tomato:#bc3028;--teal:#086859;--gold:#ffcb46;--check:repeating-linear-gradient(90deg,#fff7 0 9px,transparent 9px 18px),repeating-linear-gradient(0deg,#fff7 0 9px,transparent 9px 18px),#ce3329}
+*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
+body,button{font:700 clamp(13px,1.85vh,20px)/1.35 'Liberation Sans',sans-serif;color:var(--ink)}
+canvas{touch-action:none}
+button{border:none;cursor:pointer;color:white;background:var(--teal);border-radius:9px;padding:.58em 1.08em;box-shadow:0 3px 0 #062e35;transition:transform .12s,filter .12s;touch-action:manipulation}
+button:hover{filter:brightness(1.14)}
+button:active{transform:translateY(2px);box-shadow:none}
+button.red{background:var(--tomato);box-shadow:0 4px 0 #681d21}
+kbd,.small,#points,#readout,#receipt{font:800 .87em 'JetBrainsMono Nerd Font',monospace}
+kbd{padding:0 .3em;border:1px solid;border-radius:4px}
+.small{letter-spacing:.11em;text-transform:uppercase;color:var(--tomato);font-size:clamp(10px,1.52vh,16px)}
+.screen{background:#0d233781;backdrop-filter:blur(6px);z-index:5}
+.screen .paper,.paper{background:var(--cream);box-shadow:0 7px 0 #14243ecf,0 16px 36px #0c203642;border:3px solid var(--ink);border-radius:16px;padding:1.5em;max-width:94vw}
+.screen h1,h2{font:900 clamp(26px,5.3vh,57px)/1.04 Montserrat,sans-serif;letter-spacing:-.045em;color:var(--ink);margin:.15em 0 .36em}
+.screen p{font-size:inherit;max-width:32em;margin:.8em auto}
+#title{background:linear-gradient(100deg,#0427244a,#0f2f4890);backdrop-filter:blur(4px)}
+main{display:flex;align-items:center;justify-content:center;gap:5vw;width:100%;pointer-events:none}
+#box{width:min(41vw,65vh);border-radius:1.5%;transform:rotate(-4deg);box-shadow:-8px 14px 0 #13203672,0 36px 60px #02152599}
+.binder{width:min(43vw,53vh);position:relative;overflow:hidden;pointer-events:auto}
+.binder:before,#over>.paper:before{content:'';display:block;background:var(--check);height:18px;margin:-1.5em -1.5em 1.35em}
+#levels{margin:.2em 0 .56em}
+ #levels button.locked{color:#655f56}
+ #levels .locked b{display:flex;align-items:center;gap:.55em;font-size:.66em;color:#77644f}
+ #levels .locked b:before{content:'';width:.57em;height:.52em;background:#876b50;box-shadow:0 -.35em 0 -.11em var(--cream),0 -.4em 0 .016em #876b50;border-radius:1px}
+ #gift,#reward{background:#efe5c6;border-radius:8px;padding:.55em;margin:.6em 0 1em;font-size:.9em}
+ #reward strong{font:900 1.5em Montserrat,sans-serif}
+ #gift strong,#reward strong{color:var(--teal)}
+ @media(max-width:680px){#levels .locked b{font-size:0}#levels .locked b:before{font-size:11px}#topRight{max-width:38vw}.mission{max-width:54vw}}
+ @media(max-height:530px){#title .binder{padding:.8em 1.2em}.binder h1{font-size:3.5vh}#levels button{padding:.23em .3em}#gift{margin:.3em;padding:.25em}}
+#levels button{display:flex;gap:.65em;align-items:center;text-align:left;width:100%;color:var(--ink);background:transparent;border-radius:0;box-shadow:none;padding:.495em .4em;border-bottom:1px dashed #998c79;font-size:1.08em}
+#levels button.selected{background:#ffdd76;border-radius:8px}
+#levels button:hover{background:#ffe79d;filter:none}
+#levels em{color:var(--tomato);font:900 .79em monospace}
+#levels b{margin-left:auto;font-size:.75em;color:var(--teal)}
+#start{width:100%;font:900 1.18em Montserrat,sans-serif}
+.credit{margin-top:1em;font-size:.81em}
+#voice{padding:.16em .4em;font-size:1em;box-shadow:none}
+#hud{display:none;inset:0;align-items:flex-start;font-size:inherit}
+body:not(:has(.screen.show)) #hud{display:flex}
+#hud button{pointer-events:auto}#topRight{position:absolute;top:0;right:0}#topRight{max-width:42vw}
+.mission,#topRight{margin:1.2em}#topRight{margin-left:auto}
+.mission{padding:.9em 1.15em;min-width:min(26vw,21em);border-left:9px solid var(--tomato)}
+h2{font-size:1.5em}
+#progress{display:flex;gap:3px}
+#progress i{height:6px;flex:1;border-radius:5px;background:#ddd4bd}
+#progress i.done{background:var(--teal)}
+#progress i.now{background:var(--gold)}
+#topRight,#actions{display:flex;gap:.6em;align-items:center}
+#topRight button,#points,#footer span{background:var(--ink);color:white;border-radius:10px;padding:.65em .85em;box-shadow:0 3px 0 #0005}
+#points{font-size:1em}#score{color:var(--gold)}
+#order,#subtitle,#feedback{position:absolute;left:50%;transform:translateX(-50%);text-align:center}
+#order{bottom:5.7vh;padding:.85em 1.35em 1em;width:min(37em,94vw)}
+#order h2{margin:.2em 0}#actions button{touch-action:none}
+#desc{font-size:1.02em;font-weight:600}
+#actions{justify-content:center;margin-top:.7em}
+#actions button{min-width:6.5em}
+#actions button:only-child{min-width:50%}
+#meter{align-items:center;gap:.75em;margin-top:.7em}
+#bar{position:relative;height:1.25em;background:#ddd4bd;border-radius:6px;flex:1}
+#bar i{position:absolute;top:0;bottom:0;border-radius:4px;left:0}
+#sweet{background:#24a679}#fill{background:#086859}
+#bar #needle{background:#142347;width:6px;transform:translateX(-50%);top:-4px;bottom:-4px;box-shadow:0 0 0 2px white}
+#subtitle,#feedback{background:#101a32ec;color:white;border-radius:10px;padding:.58em 1em;width:max-content;max-width:min(90vw,40em);font-size:1.03em;line-height:1.35}
+#subtitle:empty,#feedback:empty{display:none}
+#feedback{top:18%;background:#a72c26}
+#footer{position:absolute;bottom:1vh;left:1vw;right:1vw;display:flex;justify-content:space-between;font-size:.81em}
+#footer span{padding:.35em .75em}
+#tags div{position:absolute;transform:translate(-50%,-100%);text-align:center}
+#tags button{color:var(--ink);background:var(--cream);border:2px solid var(--ink);white-space:nowrap}
+#tags .here button{background:var(--gold);font-size:1.1em}
+#tags .here:after{content:'';position:absolute;left:50%;bottom:-1.1em;margin-left:-.6em;border:.6em solid transparent;border-top-color:var(--gold);animation:bob 1s infinite alternate}
+@keyframes bob{to{transform:translateY(.4em)}}
+#receipt div{display:flex;justify-content:space-between;gap:2em;border-top:1px dashed #85795b;padding:.5em 0}
+#receipt div:last-child{font-size:1.45em;color:var(--teal)}
+#over>.paper{overflow:hidden;min-width:min(26em,94vw)}
+#help table{font-size:inherit}#help td:first-child{color:var(--teal)}#over-best{color:var(--tomato)}
+@media(max-aspect-ratio:1/1){#box{display:none}.binder{width:min(92vw,54vh)}.mission,#topRight{margin:.5em}.mission{min-width:0;max-width:57vw;font-size:.83em}#topRight{font-size:.76em;gap:.26em}#topRight kbd,#footer span:first-child{display:none}#tags button{font-size:11px;padding:.5em}#footer{justify-content:center}#actions button{min-width:0;padding:.5em}#help table{border-spacing:4px}#title{background:linear-gradient(#0d23374d,#0d233790)}}
+@media(max-height:620px){body,button{font-size:clamp(10px,2.18vh,14px)}.screen .paper{padding:1em}#order{padding:.5em}#levels button{padding:.35em}.credit{margin-top:.64em}.binder:before{margin-bottom:.7em}#footer{display:none}#order{bottom:2.5vh}}
+.binder h1{font-size:min(3.95vh,3.1vw);line-height:1.01}.binder h1 i{color:var(--tomato);font-size:1.15em}@media(max-aspect-ratio:1/1){.binder h1{font-size:min(4vh,6vw)}}
+.many #actions{display:grid;grid-template-columns:1fr 1fr}
+@media(max-width:670px){#topRight{flex-wrap:wrap;justify-content:flex-end}#subtitle{font-size:.85em}#order{font-size:.92em}}
+#track{background:transparent;color:var(--teal);box-shadow:none;padding:.22em;text-decoration:underline;text-underline-offset:3px}
+#levels button{font-size:.96em;padding:.37em .32em}
+#levels .locked b{font-size:.65em}
+#actions .blocked{background:#6a6963;font-size:.9em}
+#actions .blocked:last-child{grid-column:1 / span 2}
+.binder{width:min(44vw,56vh);max-height:97vh;overflow:auto}
+@media(max-aspect-ratio:1/1){.binder{width:min(95vw,56vh)}#levels button{font-size:min(3.5vw,1.85vh)}#levels .locked b{font-size:0}}
+@media(max-height:650px){#levels button{font-size:.91em;padding:.22em}.binder{width:44vw}.binder .small{display:none}.binder .credit{font-size:.75em}}
+#box{border:5px solid var(--ink);background:repeating-conic-gradient(#198f88 0 9deg,#349f96 9deg 18deg);color:var(--cream);font:900 min(5.7vh,3.8vw)/1.0 Montserrat,sans-serif;overflow:hidden;border-radius:12px;width:min(42vw,56vh)}
+#box b,#box strong{display:block;background:var(--ink);font-size:.46em;padding:1em}#box strong{border-top:.38em solid var(--tomato);line-height:1.35}
+#box div{padding:.65em .15em .35em;text-shadow:0 4px var(--ink)}
+#box img{width:43%;margin:.18em 0 .58em;border-radius:24%;box-shadow:0 6px 0 var(--ink)}
+#box i{color:var(--gold)}
+</style>
+<!-- three.js 0.180 and its bloom passes, as one global THREE. Game Vibes keeps
+     three.min.js beside the games, since a page opened from a file can load a
+     script next to it but not a module. -->
+<script src="./three.min.js"></script>
+</head>
+<body>
+<div id="hud">
+ <div class="paper mission"><div id="chapter" class="small"></div><h2 id="recipe"></h2><div id="progress"></div></div>
+ <div id="topRight"><div id="points"><strong id="score">0</strong> / 100</div><button id="book">Recipes <kbd>R</kbd></button><button id="pause">Ⅱ</button></div>
+ <div id="tags"></div><div id="subtitle"></div>
+ <div id="order" class="paper">
+  <div class="small" id="step"></div><h2 id="task"></h2><div id="desc"></div>
+  <div id="meter"><div id="bar"><i id="sweet"></i><i id="fill"></i><i id="needle"></i></div><b id="readout"></b></div>
+  <div id="actions"></div>
+ </div>
+ <div id="feedback" role="status"></div>
+ <div id="footer"><span><kbd>A D</kbd> Move　<kbd>W S</kbd> Zoom　<kbd>E</kbd> Use</span><span id="soundinfo"></span></div>
+</div>
+<div id="title" class="screen show">
+ <main><div id="box"><b>PC CD-ROM</b><div>Back to the<br>Kitchen<br><i>Simulator</i></div><img src="icon.svg" alt="Steaming saucepan"><strong>Twelve lessons. One kitchen.<br>The dishes have been waiting.</strong></div>
+ <section class="paper binder">
+ <div class="small">Recipe book &nbsp; / &nbsp; Disc 01</div>
+ <h1>Back to the Kitchen<br><i>Simulator</i></h1>
+ <button id="track"></button>
+ <div id="levels"></div>
+ <aside id="gift"></aside>
+ <button id="start" class="red">Start tutorial</button>
+ <div class="credit">Narrator captions · <button id="voice"></button></div>
+ <div class="credit"><kbd>?</kbd> Controls &nbsp; · &nbsp; Best score <b id="best">—</b></div>
+ </section></main>
+</div>
+<div id="paused" class="screen"><div class="paper">
+ <div class="small">Your food has agreed to wait</div><h1>Paused</h1>
+ <p><button id="resume">Resume · Esc</button> <button id="library">Recipe book</button></p>
+ <p><button id="restart">Restart dish</button> <button id="toggle">Narrator</button></p>
+ <p><kbd>M</kbd> Sound &nbsp; <kbd>?</kbd> Controls</p><p class="leave">Press <kbd>Q</kbd> to go back to Game Vibes</p>
+</div></div>
+<div id="over" class="screen"><div class="paper">
+ <div class="small" id="resultName"></div><h1 id="over-title"></h1><div id="receipt"></div>
+ <p id="over-detail"></p><div id="reward"></div><b id="over-best"></b>
+ <p><button id="toMenu">Recipe book</button> <button id="next" class="red"></button></p>
+</div></div>
+<div id="help" class="screen"><div class="paper">
+ <h1>Kitchen manual</h1>
+ <table>
+ <tr><td>Click a station / E</td><td>Visit a counter or use a tool</td></tr>
+ <tr><td>A D / ← →</td><td>Move along counter / line up cuts</td></tr>
+ <tr><td>W S / ↑ ↓</td><td>Move closer or back</td></tr>
+ <tr><td>Space / Enter</td><td>Start, act or stop the meter in green</td></tr>
+ <tr><td>1 to 5</td><td>Pick an ingredient or setting</td></tr>
+ <tr><td>Drag / hold Space</td><td>Stir in circles or scrub side to side</td></tr>
+ <tr><td>G</td><td>Run unlocked dishwasher at the sink</td></tr>
+ <tr><td>R / Backspace</td><td>Recipe book / step back</td></tr>
+ <tr><td>M / V</td><td>Sound / narration</td></tr>
+ <tr><td>Esc / P</td><td>Pause, resume, back to games</td></tr>
+ </table><p>Undercooked chicken costs 25 points and fails the dish. Other errors cost 4.</p>
+ <p>Kitchen time is sped up. Follow package directions at home.</p>
+ <button id="closeHelp">Got it</button>
+</div></div>
+
+<script type="module">
+
+// =============================================================================
+// SETTINGS — change these.
+// NAME namespaces saved data. PALETTE is the desktop's theme, which Game Vibes hands the game
+// as it opens; the colours written here only stand in without one, so leave them and take
+// every colour in the game from PALETTE.
+// =============================================================================
+const NAME = 'back-to-the-kitchen-simulator';
+const PALETTE = themed({
+  mode: 'dark',
+  background: '#1a1b26', foreground: '#a9b1d6', accent: '#7aa2f7', muted: '#414868',
+  red: '#f7768e', green: '#9ece6a', yellow: '#e0af68', blue: '#7aa2f7', magenta: '#ad8ee6', cyan: '#449dab', orange: '#eb927b',
+});
+const BEST_IS = 'higher';                 // 'lower' for times and move counts: then only a won round can set it
+const formatScore = value => Math.floor(value).toLocaleString();
+const KEY_REPEAT = false;                 // true: a held move key repeats, for cursors on boards and cards
+
+// =============================================================================
+// THE FRAME, PART ONE: what the game builds on. Keep it; change only ACTIONS, the camera,
+// the lights and the fog. The game may use: renderer, scene, camera, sun, fitCamera, saved,
+// FIXED_SEED, random, isHeld, wasPressed, pointer, wasClicked, pick, pickPlane, sound, noise,
+// score, best, state, shake, $. Names starting with _ are the frame's alone.
+// =============================================================================
+
+// omarchy-games-vibes-launch opens the game as index.html#palette=<the current theme as JSON>, and
+// `omarchy agent look page --theme` does the same for another theme. #seed=1 replays the same round.
+function launchParam(name) {
+  return new URLSearchParams(location.hash.slice(1)).get(name);
+}
+
+function themed(fallback) {
+  let current = {};
+  try { current = JSON.parse(launchParam('palette') ?? '{}'); } catch {}
+  const palette = { ...fallback };
+  for (const key of Object.keys(fallback)) {
+    const value = current[key];
+    if (key === 'mode' ? value === 'light' || value === 'dark' : /^#[0-9a-f]{6}$/i.test(value ?? '')) palette[key] = value;
+  }
+  return palette;
+}
+
+for (const [key, value] of Object.entries(PALETTE)) document.documentElement.style.setProperty(`--${key}`, value);
+
+// Saved data. Storage can fail or hold junk; the game must still run.
+const saved = {
+  get(key, fallback) { try { const v = JSON.parse(localStorage.getItem(`omarchy-game:${NAME}:${key}`)); return v ?? fallback; } catch { return fallback; } },
+  set(key, value) { try { localStorage.setItem(`omarchy-game:${NAME}:${key}`, JSON.stringify(value)); } catch {} },
+  remove(key) { try { localStorage.removeItem(`omarchy-game:${NAME}:${key}`); } catch {} },
+};
+
+// Seeded randomness, so #seed=1 plays the same round on every run.
+const FIXED_SEED = launchParam('seed') !== null;
+let _seed = Number(launchParam('seed') ?? Date.now()) >>> 0;
+function random() {
+  _seed = (_seed + 0x6d2b79f5) >>> 0;
+  let t = Math.imul(_seed ^ (_seed >>> 15), _seed | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+// Without WebGL nothing can draw, so say so in the window rather than show a title screen that never starts.
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+} catch (error) {
+  for (const screen of document.querySelectorAll('.screen, #hud')) screen.remove();
+  document.body.insertAdjacentHTML('beforeend', '<div class="screen show"><div><h1>NO 3D</h1><p>This game needs WebGL, and the browser could not start it on this computer.</p><p class="dim"></p></div></div>');
+  document.querySelector('.screen .dim').textContent = error.message;
+  throw error;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(PALETTE.background);
+scene.fog = new THREE.Fog(PALETTE.background, 30, 70);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 200);
+
+// Lit this way, a MeshStandardMaterial shows close to its PALETTE colour in dark and light themes alike.
+const _light = PALETTE.mode === 'light';
+scene.add(new THREE.HemisphereLight('#fff7ed', '#fce0c2', 1.67));
+const sun = new THREE.DirectionalLight('#fff1ce', 1.97);
+sun.position.set(-5, 8, 4);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 4, bottom: -4, near: 1, far: 50 });
+scene.add(sun);
+
+// Aim the camera down at a width × depth area around target, tilted from the horizontal, and back it
+// off until all four corners of the area are inside the window with a margin. Call it from resized().
+function fitCamera(width, depth, { tilt = 0.9, target = [0, 0, 0], margin = 0.9 } = {}) {
+  const corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => new THREE.Vector3(target[0] + x * width / 2, target[1], target[2] + z * depth / 2));
+  const place = distance => {
+    camera.position.set(target[0], target[1] + distance * Math.sin(tilt), target[2] + distance * Math.cos(tilt));
+    camera.lookAt(...target);
+    camera.updateMatrixWorld();
+  };
+  const fits = () => corners.every(corner => {
+    if (corner.clone().applyMatrix4(camera.matrixWorldInverse).z >= 0) return false;   // behind the camera
+    const p = corner.clone().project(camera);
+    return Math.abs(p.x) <= margin && Math.abs(p.y) <= margin;
+  });
+  let near = 0.5, far = 1000;
+  for (let i = 0; i < 40; i++) {
+    const distance = (near + far) / 2;
+    place(distance);
+    if (fits()) far = distance; else near = distance;
+  }
+  place(far);
+}
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  if (typeof resized === 'function') resized();
+});
+
+// Keys. isHeld() is what is down now. wasPressed() is what went down since it was last asked: once per
+// frame for the screens, and once per simulation step inside update(), so a press is never lost or doubled.
+const ACTIONS = {
+  left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], up: ['ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'],
+  action: ['Space', 'Enter','KeyE'], back:['Backspace'], book:['KeyR'], voice:['KeyV'], one:['Digit1'], two:['Digit2'], three:['Digit3'], four:['Digit4'], five:['Digit5'], dishwasher:['KeyG'], pause: ['Escape', 'KeyP'], leave: ['KeyQ'], mute: ['KeyM'], help: ['Slash'],
+};
+const _held = new Set(), _pressed = new Set(), _stepPressed = new Set();
+let _inStep = false;
+const isHeld = action => ACTIONS[action].some(code => _held.has(code));
+const wasPressed = action => ACTIONS[action].some(code => (_inStep ? _stepPressed : _pressed).has(code));
+addEventListener('keydown', event => {
+  if (Object.values(ACTIONS).flat().includes(event.code)) event.preventDefault();
+  const moving = ['left', 'right', 'up', 'down'].some(action => ACTIONS[action].includes(event.code));
+  if (!event.repeat || (KEY_REPEAT && moving)) { _pressed.add(event.code); _stepPressed.add(event.code); }
+  _held.add(event.code);
+  _unlockSound();
+});
+addEventListener('keyup', event => _held.delete(event.code));
+addEventListener('blur', () => _held.clear());
+
+// The mouse, for games that want it. pointer.x/y run -1..1 across the window; wasClicked(button) works
+// like wasPressed (0 left, 1 middle, 2 right); pick(objects) is the nearest hit under the pointer, or null.
+const pointer = new THREE.Vector2(), _clicks = new Set(), _stepClicks = new Set(), _raycaster = new THREE.Raycaster();
+const wasClicked = (button = 0) => (_inStep ? _stepClicks : _clicks).has(button);
+renderer.domElement.addEventListener('pointermove', event => pointer.set(event.clientX / innerWidth * 2 - 1, -(event.clientY / innerHeight) * 2 + 1));
+renderer.domElement.addEventListener('pointerdown', event => { _clicks.add(event.button); _stepClicks.add(event.button); _unlockSound(); });
+renderer.domElement.addEventListener('contextmenu', event => event.preventDefault());
+document.addEventListener('mousedown', event => { if (event.target.closest('button')) event.preventDefault(); });  // a clicked button must not keep focus for Space
+function pick(objects) {
+  _raycaster.setFromCamera(pointer, camera);
+  return _raycaster.intersectObjects(objects, true)[0] ?? null;
+}
+function pickPlane(y = 0) {
+  _raycaster.setFromCamera(pointer, camera);
+  return _raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), new THREE.Vector3());
+}
+
+// Sound, synthesized so the game stays one file. Browsers allow it only after a key press or click.
+let _audio = null, _muted = saved.get('muted', false);
+function _unlockSound() {
+  try { _audio ??= new AudioContext(); _audio.resume(); } catch {}
+}
+function sound(freq = 440, seconds = 0.1, type = 'square', slideTo = freq, volume = 0.15) {
+  if (_muted || _audio?.state !== 'running') return;
+  const t = _audio.currentTime, osc = _audio.createOscillator(), gain = _audio.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), t + seconds);
+  gain.gain.setValueAtTime(volume, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+  osc.connect(gain).connect(_audio.destination);
+  osc.start(t);
+  osc.stop(t + seconds);
+}
+// Noise for knocks, thuds, explosions and mechanical clicks: lower `tone` sounds duller.
+function noise(seconds = 0.15, volume = 0.2, tone = 2000) {
+  if (_muted || _audio?.state !== 'running') return;
+  const t = _audio.currentTime, buffer = _audio.createBuffer(1, Math.ceil(_audio.sampleRate * seconds), _audio.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const source = _audio.createBufferSource(), filter = _audio.createBiquadFilter(), gain = _audio.createGain();
+  source.buffer = buffer;
+  filter.type = 'lowpass';
+  filter.frequency.value = tone;
+  gain.gain.setValueAtTime(volume, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+  source.connect(filter).connect(gain).connect(_audio.destination);
+  source.start(t);
+}
+
+const $ = id => document.getElementById(id);
+let state = 'title', score = 0, best = saved.get('best', null), shake = 0;
+let _helpFrom = 'title';
+
+// =============================================================================
+// THE GAME — replace this whole section with your game, keeping its shape:
+//   build()            once, at load: meshes, materials, lights, anything reused
+//   reset()            before every round: put everything back to the start
+//   update(dt)         every fixed step while playing: input, movement, rules
+//   draw(dt, alpha)    optional, every frame in every state: animation and effects that change no rules
+//   resized()          optional, at load and when the window changes: fit the camera
+//   screenInput(code)  optional, keys on the title and end screens; return true to keep a key from starting
+//   score              what the HUD shows; set it as the game goes
+//   random()           use instead of Math.random(), so #seed=1 plays the same round every time
+//   endRound(won, { title, detail })   call when the round is lost (false) or won (true)
+// =============================================================================
+// The first choice in a recipe definition is correct. Choices shuffle on the counter.
+const places=['Sink','Coffee bar','Stove','Prep board','Oven'];
+const names=['Coffee at home','Instant ramen','Mac & cheese','Spaghetti','Bean chili','Chocolate chip cookies','Baked ziti','White People Tacos','Cajun red beans and rice','Chicken Parmesan','Frozen pizza','Frozen lasagna'];
+const course=[0,1,2,3,7,4,5,6,8,9], freezer=[10,11];
+const route=i=>i>=10?freezer:course;
+const rank=i=>route(i).indexOf(i);
+const previous=i=>route(i)[rank(i)-1];
+const prizes=['Saucepan','Colander','Chef’s knife','Skillet','Stand mixer','Baking dish','Dishwasher','Dutch oven','Breading station','Gold kettle','Oven mitts','Freezer graduate'];
+const brewers=['Hario V60','French press','Moka pot','AeroPress','Drip maker'];
+const brewKeys=[1,0,3,2,-1];
+const brewRewards=['French press','Hario V60 + blade grinder','AeroPress','Moka pot'];
+const closing=[
+ 'The barista spelled your name right. You still tipped yourself 25%.',
+ 'Congratulations. You have met the entry requirements for a dorm room.',
+ 'The sauce is smooth. The pot is clean. Your mother has requested proof.',
+ 'The sauce took less time than the story at the top of the recipe.',
+ 'You made enough for tomorrow. This is how leftovers happen.',
+ 'Twelve cookies. The serving size is between you and the cooling rack.',
+ 'You fed six people and washed the baking dish. The group chat has gone silent.',
+ 'The salsa was mild. Your husband has opened a window.',
+ 'The rice is fluffy, the beans are creamy, and it’s finally Monday in Louisiana.',
+ 'He asked for seconds. This is a considerable improvement over asking for an ambulance.',
+ 'Dinner is served. The cardboard has been spared.',
+ 'The ice age is over. You are ready for a coffee maker.'
+];
+const gear=[
+ ['Mug','Brewer','Teaspoon'],['Bowl','Pot','Fork'],['Bowl','Pot','Spoon','Colander'],
+ ['Plate','Saucepan','Pot','Board','Colander'],['Bowl','Dutch oven','Board','Spoon'],
+ ['Mixing bowl','Spoon','Sheet pan','Measuring cup'],['Plate','Pot','Colander','Saucepan','Board','Baking dish'],
+ ['Plate','Skillet','Board','Spatula'],['Bowl','Dutch oven','Board','Saucepan','Fork'],
+ ['Plate','Skillet','Baking dish','Breading tray','Tongs','Thermometer'],['Sheet pan'],['Plate','Sheet pan']
+];
+const pickOne=(s,title,hint,options,joke,vo)=>({s,title,hint,options,joke,vo,type:'choose'});
+const action=(s,title,hint,label,vo)=>({s,title,hint,label,vo,type:'action'});
+const timing=(s,title,hint,label,target,unit,fx,vo,span=.12,center=.7)=>({s,title,hint,label,target,unit,fx,vo,span,center,type:'time'});
+const stir=(s,title,hint,n,fx='stir')=>({s,title,hint,n,fx,type:'stir'});
+const heat=()=>timing(2,'Bring it to a rolling boil','Use high heat. Look for large bubbles breaking across the whole surface.','Turn on heat',100,'°C','boil',null,.15,.85);
+const fill=(ml)=>timing(0,'Fill the pot','Measure '+ml+' ml of cold water at the tap.','Open tap',ml,'ml','fill');
+const drain=()=>pickOne(0,'Drain the pasta','Keep the pasta. Lose the water. Choose your tool.',['Colander','Whisk','Oven mitt'],'We need something with holes in it. Ideally on purpose.');
+const vegetable=(veg,n)=>({s:3,type:'chop',title:'Dice '+veg.toLowerCase(),hint:'Wash and trim. Lay flat and curl fingertips back. Follow the cut lines.',n,veg,fx:'chop'});
+const onion=n=>({...vegetable('Onion',n),title:'Dice half an onion',hint:'Peel and halve. Place flat side down. Curl fingers back.'});
+const washHands=()=>action(0,'Clean up after raw meat','Wash hands with soap for 20 seconds. Clean equipment and surfaces with hot soapy water. Keep raw and cooked tools separate.','Wash hands & tools');
+const soften=()=>stir(2,'Soften the onion','Stir in 1 tbsp olive oil over medium heat until translucent, about 5 minutes.',3,'onion');
+const sauce=()=>timing(2,'Simmer the tomato sauce','Add 400 g crushed tomatoes, garlic and salt. Keep small bubbles going for 15 minutes.','Simmer',15,'min','sauce');
+const preheat=t=>pickOne(4,'Preheat the oven','Set the oven to '+t+' °F before you start mixing.',[t+' °F',(t+100)+' °F','Broil'],'The smoke alarm is a poor substitute for a kitchen timer.');
+const serve=(s,t,h)=>action(s,t,h,'Serve');
+function pasta(shape,min){
+ return [fill(2000),heat(),pickOne(2,'Salt the water and add '+shape,'Use 200 g of dry pasta. Stir right away to separate the pieces.',[shape,'Rice','Ramen'],'An interesting substitution. The Italians have asked you to stop.'),
+ stir(2,'Separate the pasta','Keep the pieces moving so they don’t stick together.',3,'pasta'),
+ timing(2,'Test for al dente','Our packet says '+min+' minutes. Stop when tender with a little bite.', 'Cook',min,'min','pasta'),drain()];
+}
+function coffee(b){
+ const grinder=earned(7)?2:earned(1)?1:0;
+ const grindName=['Medium-fine','Coarse','Medium-fine','Medium-fine','Medium'][b];
+ const choice={type:'brew',s:1,title:'Skip the Starbucks run',hint:'Start with the drip maker. Finish lessons to unlock other methods.',options:brewers,vo:0};
+ const grinding=grinder===2?[pickOne(1,'Set the burr grinder',brewers[b]+' needs a '+grindName.toLowerCase()+' grind. Set the burrs before grinding.',[grindName,'Powder',grindName==='Coarse'?'Medium':'Coarse'],'The grinder is adjustable for a reason. Match the recipe.')]:grinder===1?[timing(1,'Pulse the blade grinder','Use short pulses for a '+grindName.toLowerCase()+' grind. Stop to check the texture.','Pulse',b===1?3:b===4?5:7,'pulses','grind')]:[action(1,'Open the pre-ground coffee','Use coffee ground for '+(b===1?'a French press':'a drip machine')+'. The bag has been open since the last election.','Open bag (gross)')];
+ if(b===4)return [choice,timing(0,'Fill the glass carafe','Measure 250 ml of cold water. The machine supplies the heat.','Open tap',250,'ml','fill',26,.17),
+ action(1,'Fill the reservoir','Pour the cold water into the reservoir. Set the empty carafe back on the warming plate.','Fill reservoir',25),
+ ...grinding, action(1,'Fit a paper filter','Open the basket and place a fresh paper filter inside.','Fit filter'),
+ timing(1,'Measure your coffee','Scoop 15 g into the filter basket. Close the lid.','Scoop',15,'g','weigh',16),
+ action(1,'Press the brew button','Leave the carafe in place until the dripping stops.','Brew'),
+ timing(1,'Watch the drip','Let the water run through the basket. This machine takes about four minutes.','Wait',4,'min','drip',null,.16,.84),
+ action(1,'Pour yourself a cup','Turn off the machine and pour into your mug.','Take a sip',6)];
+
+ const dose=[15,15,16,15][b];
+ const start=[choice,
+ timing(0,'Fill the kettle','Measure 250 ml of fresh water. The microwave has the day off.','Open tap',250,'ml','fill',1,.155),
+ timing(1,'Boil the water','Switch the kettle on. Wait for the rolling boil, then switch it off.','Switch on',100,'°C','boil',2,.17,.83),
+ ...grinding,
+ timing(1,'Weigh the grounds',b===2?'Fill the basket level, about 16 g. Don’t tamp.':'Measure 15 g of ground coffee on the scale.','Scoop',dose,'g','weigh',16)];
+ const finish=[
+ [action(1,'Fit a paper filter','Set the cone over your mug. Fold the seam, rinse the paper with 10 ml and discard the rinse. Add the grounds.','Set up V60'),
+ timing(1,'Bloom the grounds','Pour 45 ml in a small circle. Wet all the grounds and let them bloom for 30 seconds.','Bloom',45,'ml','pour',17),
+ timing(1,'Wait for the bloom','Let gas escape before pouring again. Thirty seconds in kitchen time.','Wait',30,'sec','steep'),
+ timing(1,'Finish the pour','After the bloom, pour in slow circles to 240 ml total. Let the last drops drain.','Pour',240,'ml','pour')],
+ [timing(1,'Pour over the grounds','Add the coffee to the press. Pour in 250 ml of water just off the boil.','Pour',250,'ml','pour',4),
+ stir(1,'Wet all the grounds','Break up dry pockets with a gentle stir.',2),
+ timing(1,'Steep for four minutes','Set the lid on top. Leave the plunger up while the coffee steeps.','Steep',4,'min','steep',18),
+ timing(1,'Lower the plunger','Press gently until the mesh reaches the grounds. Decant into your mug.','Press',100,'%','press',20,.14,.86)],
+ [timing(1,'Fill the lower chamber','Pour the hot water just below the safety valve on this 3-cup pot.','Fill base',150,'ml','pour'),
+ action(2,'Assemble the moka pot','Use a towel to hold the hot base. Insert the basket and screw on the top.','Assemble'),
+ timing(2,'Watch the coffee stream','Use medium-low heat. Remove when the dark stream turns pale, before it sputters.','Heat',100,'%','moka',19,.1,.7)],
+ [action(1,'Prepare the AeroPress','Rinse a paper filter, lock on the cap and stand the chamber on a sturdy mug. Add grounds.','Fit filter'),
+ timing(1,'Add hot water','Let the kettle rest briefly, then add 220 ml of water to the chamber.','Pour',220,'ml','pour',4),
+ stir(1,'Stir the slurry','Wet all the grounds, then insert the plunger just enough to seal.',3),
+ timing(1,'Let it steep','Allow two minutes for extraction before you press.','Steep',2,'min','steep'),
+ timing(1,'Press into the mug','Press slowly for 30 seconds. Stop at the hiss.','Press',30,'sec','press',20,.14,.86)]
+ ];
+ return [...start,...finish[b],action(1,'Taste your coffee','Remove the brewer. Enjoy a moment without a tip screen.','Take a sip',6)];
+}
+function recipe(i,b){
+ const meal=[
+ ()=>coffee(b),
+ ()=>[fill(500),heat(),pickOne(2,'Add one noodle brick','Open the wrapper. Set the seasoning aside until the end.',['Noodles','Seasoning','Entire packet'],'The wrapper is the only part with no sodium. Remove it anyway.'),
+ stir(2,'Loosen the noodles','Gently separate the strands as they soften.',2,'ramen'),
+ timing(2,'Cook for three minutes','Keep the broth bubbling. Check the packet time and turn off the heat.','Cook',3,'min','ramen',8),
+ serve(2,'Stir in the seasoning','Add the seasoning off heat and pour the noodles and broth into a bowl.')],
+ ()=>[fill(1200),heat(),action(2,'Add the macaroni','Tip in the pasta from one box. Save the cheese packet.','Add elbows'),
+ stir(2,'Stir the elbows','Sweep the bottom so the pasta doesn’t stick.',3,'mac'),
+ timing(2,'Cook until tender','Check an elbow after 7 minutes. It should still hold its shape.','Cook',7,'min','mac',9),drain(),
+ pickOne(2,'Make the cheese sauce','Off heat, add the packet, 2 tbsp butter and ¼ cup milk to the drained pasta.',['Milk + butter','Water + oil','Vanilla creamer'],'Vanilla cheddar has been rejected by the focus group.'),
+ stir(2,'Coat every piece','Fold until the butter melts and the cheese sauce is smooth.',4,'cheese'),serve(2,'Spoon into a bowl','Serve while the sauce is creamy.')],
+ ()=>[onion(4),soften(),sauce(),...pasta('spaghetti',9),stir(2,'Toss with the sauce','Return the drained spaghetti to the sauce and toss to coat.',4,'red'),serve(2,'Plate the spaghetti','Twirl into a nest and finish with grated Parmesan.')],
+ ()=>[onion(6),soften(),pickOne(2,'Bloom the spices','Stir in 1 tbsp chili powder and 1 tsp cumin for 30 seconds.',['Chili + cumin','Cinnamon sugar','Pumpkin spice'],'October has been cancelled. Try the savory spices.'),
+ pickOne(0,'Rinse the beans','Drain and rinse two cans of cooked beans.',['Kidney beans','Coffee beans','Jelly beans'],'Context is doing a lot of work in the word “beans.”'),
+ stir(2,'Fill the Dutch oven','Add beans, 400 g tomatoes and 1 cup broth. Scrape the bottom as you stir.',4,'chili'),
+ timing(2,'Find a gentle simmer','Bring up the heat until you see occasional bubbles. Keep it below a full boil.','Heat',93,'°C','simmer',11,.075,.56),
+ timing(2,'Reduce uncovered','Simmer on low for 25 minutes until the chili thickens.','Simmer',25,'min','chili'),
+ stir(2,'Taste and season','Stir from the bottom, taste and adjust the salt.',5,'chili'),serve(2,'Ladle into a bowl','Finish with a spoonful of sour cream.')],
+ ()=>[preheat(350),pickOne(3,'Choose the butter','Use 115 g of butter that holds its shape but yields to gentle pressure.',['Softened','Frozen','Melted'],'Try butter you can dent without filing a claim.'),
+ stir(3,'Cream butter and sugar','Use your new stand mixer. Beat in 100 g brown sugar and 50 g white sugar until fluffy.',5,'butter'),
+ action(3,'Mix in one egg','Beat in an egg and 1 tsp vanilla until smooth.','Mix in'),
+ timing(3,'Weigh the flour','Spoon 180 g flour into the bowl. Add ½ tsp baking soda and ¼ tsp salt.','Measure',180,'g','flour'),
+ stir(3,'Fold in chocolate chips','Fold in the dry ingredients and 150 g chips. Stop as soon as the flour disappears.',4,'dough'),
+ action(3,'Portion twelve cookies','Space scoops 2 inches apart on a lined sheet pan.','Scoop dough'),
+ timing(4,'Bake until golden','Bake at 350 °F for 11 minutes. Look for golden edges and soft centers.','Bake',11,'min','bake'),
+ serve(3,'Let the cookies set','Cool for 5 minutes on the sheet, then transfer to a rack.')],
+ ()=>[preheat(375),onion(7),soften(),sauce(),...pasta('ziti',7),
+ pickOne(3,'Start the layers','Coat the bottom of the baking dish so the pasta won’t stick.',['Tomato sauce','Dry pasta','Mozzarella'],'Glue is a poor foundation. Start with a thin layer of sauce.'),
+ stir(3,'Dress the pasta','Fold the slightly firm ziti into the remaining sauce with ½ cup ricotta.',5,'red'),
+ action(3,'Layer the ziti','Layer half the pasta, dollop with ricotta, then add the rest of the pasta.','Layer'),
+ pickOne(3,'Finish the top','Cover with 1 cup shredded melting cheese.',['Mozzarella','Chicken breast','Cheese powder'],'The hen has declined to lactate. Try the cheese.'),
+ timing(4,'Bake the ziti','Bake at 375 °F for 25 minutes until bubbling with browned cheese.','Bake',25,'min','bake'),
+ timing(3,'Let the layers settle','Rest for 10 minutes before cutting so the portions hold together.','Rest',10,'min','rest'),
+ serve(3,'Serve the ziti','Cut a square through all the layers.')],
+ ()=>[onion(4),action(3,'Prepare the toppings','Wash the lettuce and tomato. Shred the lettuce, dice the tomato and set the toppings aside.','Prep toppings'),
+ action(2,'Add ground beef','Place 1 lb lean ground beef in the skillet. Keep the toppings away from raw meat.','Add beef'),
+ washHands(),stir(2,'Brown the beef','Break up the meat with a spatula over medium heat. Use a thermometer to check for 160 °F. ',4,'beef'),
+ pickOne(2,'Check the beef','Use a clean food thermometer in several places. What minimum temperature do you need?',['160 °F','130 °F','Looks brown'],'Color is not a thermometer. Ground beef needs 160 °F.'),
+ pickOne(2,'Choose a seasoning','Add a taco seasoning packet and ⅔ cup water. Tonight we take the mild route.',['Mild taco mix','Ranch dressing','Cinnamon sugar'],'Even the PTA has limits. Try the taco mix.'),
+ timing(2,'Reduce the filling','Simmer the seasoned beef for 5 minutes, stirring occasionally.','Simmer',5,'min','beef'),
+ action(3,'Build the tacos','Spoon beef into warmed hard shells. Add cheddar, iceberg lettuce and tomato.','Assemble'),
+ serve(3,'White People Tacos','Complete the ceremony with a spoonful of sour cream and the mildest salsa available.')],
+ ()=>[onion(6),vegetable('Green bell pepper',6),vegetable('Celery',5),
+ stir(2,'Brown the andouille','Slice 8 oz fully cooked smoked andouille. Brown in a Dutch oven and set aside.',4,'sausage'),
+ stir(2,'Soften the trinity','Cook your onion, bell pepper and celery in the drippings until soft. Add garlic and Cajun seasoning.',5,'trinity'),
+ pickOne(2,'Choose the red beans','Use two drained cans of cooked red beans for this weeknight version.',['Cooked red beans','Dry beans','Espresso beans'],'Dry beans need a much longer preparation. These beans are already cooked.'),
+ timing(2,'Simmer with andouille','Return the sausage. Add beans, a bay leaf and 2 cups stock. Simmer for 30 minutes.','Simmer',30,'min','cajun'),
+ stir(2,'Make the broth creamy','Mash a few beans against the pot. Stir them back in and remove the bay leaf.',4,'cajun'),
+ action(0,'Rinse long-grain rice','Rinse 1 cup of white rice in a strainer. Drain.','Rinse'),
+ pickOne(2,'Measure the rice water','Our rice packet calls for 1½ cups water per cup of rice. Bring both to a boil in a saucepan.',['1½ cups','½ cup','3 cups'],'The gumbo lesson is scheduled for another day. Read the packet.'),
+ timing(2,'Steam the rice','Cover and reduce to low. Cook for 15 minutes without lifting the lid.','Cover',15,'min','rice'),
+ timing(2,'Let the rice rest','Take off the heat. Leave covered for 10 minutes, then fluff with a fork.','Rest',10,'min','rice'),
+ serve(2,'Cajun red beans and rice','Spoon the seasoned beans and sausage over rice. Finish with fresh scallions.')],
+ ()=>[preheat(400),pickOne(3,'Set up a breading station','Use separate dishes for flour, beaten egg and Parmesan breadcrumbs. Which comes first?',['Flour','Egg','Breadcrumbs'],'A light dusting of flour gives the egg something to stick to.'),
+ action(3,'Dredge two thin cutlets','Keep raw chicken on a separate board. Coat each cutlet in flour and shake off the excess.','Dredge'),
+ pickOne(3,'Dip the cutlets','Choose the wet layer that will hold the crumbs in place.',['Beaten egg','More flour','Tomato sauce'],'A second coat of flour will only make you dustier.'),
+ action(3,'Press on the crumbs','Coat with breadcrumbs and grated Parmesan. Discard leftover breading.','Bread both sides'),
+ washHands(),
+ timing(2,'Brown the first side','Heat a thin layer of oil over medium heat. Brown until golden, about 3 minutes.','Brown',3,'min','chicken'),
+ timing(2,'Turn the cutlets','Brown the other side for about 3 minutes. The center still needs checking.','Flip',3,'min','chicken'),
+ action(3,'Top with sauce and cheese','Transfer to a baking dish. Add marinara and mozzarella. Set aside clean serving utensils.','Top cutlets'),
+ {s:4,type:'probe',fx:'probe',title:'Bake and check the center',hint:'Probe the thickest part of both cutlets. The cooler one must reach 165 °F before serving.',vo:23}],
+ ()=>[action(3,'Read the pizza box','Our fictional box calls for 425 °F for 15 minutes on a sheet pan. No culinary degree required.','Read directions'),
+ preheat(425),pickOne(3,'Unwrap the pizza','Remove all packaging and set the frozen pizza on the pan.',['Bare pizza','Plastic wrap','Cardboard disc'],'The cardboard is not a second crust.'),
+ timing(4,'Bake the pizza','Follow this box’s 15-minute bake. Stop in green, then check for a hot center and crisp crust.','Bake',15,'min','bake',null,.21,.68),
+ serve(3,'Slice and serve','Use oven mitts. Let the pizza stand for 2 minutes before slicing.')],
+ ()=>[action(3,'Read the lasagna box','This dinner is made for a conventional oven. The package says 375 °F and 45 minutes.','Read directions'),
+ preheat(375),pickOne(3,'Prepare the tray','Our box says remove the film and put the oven-safe tray on a baking sheet.',['Remove film','Bake in box','Use plastic plate'],'Read this tray’s directions. Plastic does not improve the cheese.'),
+ timing(4,'Bake the lasagna','Bake according to this package for 45 minutes.','Bake',45,'min','bake',null,.2,.7),
+ pickOne(3,'Check the center','Probe several spots with a food thermometer. Keep cooking until all reach at least 165 °F.',['165 °F','120 °F','Edges look done'],'The corners may be lava while the middle remains a glacier.'),
+ serve(3,'Let it stand','Rest for 5 minutes as directed, then serve. The tray will still be hot.')]
+
+ ][i]();
+ if(i===3||i===6)meal[0].vo=i+7;
+ if(i===5)meal[1].vo=12;
+ if(i>=7&&i!==9)meal[0].vo=({7:21,8:22,10:27,11:28})[i];
+
+ return meal.concat(gear[i].map((dish,k)=>({s:0,title:'Wash the '+dish.toLowerCase(),hint:'Scrub with soapy water, then rinse and rack.',type:'wash',dish,k,n:3,vo:k?null:7})));
+}
+
+// One unit is roughly half a metre. The worktop is y = 0.
+const T=THREE, V=T.Vector3, PI=Math.PI, {sin,cos}=Math;
+const teal=0x208f87, edge=0x0f5558, enamel=0xfff1ce, red=0xd53726, gold=0xffb420,
+ ink=0x202b39, metal=0xb9c8c8, copper=0xcc8543, wood=0xc88348, leaf=0x62a148, bean=0x522c1b;
+const materials=new Map(), geometry=new Map(), parts={}, locations=[-4,-2,0,2,4], statics=new T.Group();
+function mat(color){
+ if(color.isMaterial)return color;
+ if(!materials.has(color))materials.set(color,new T.MeshStandardMaterial({color,roughness:.41,metalness:color===metal||color===copper?.35:.03}));
+ return materials.get(color);
+}
+function group(p,x=0,y=0,z=0){const o=new T.Group();p.add(o);o.position.set(x,y,z);return o}
+function solid(p,g,c,x,y,z){
+ const o=new T.Mesh(g,mat(c));o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o;
+}
+function geo(key,make){if(!geometry.has(key))geometry.set(key,make());return geometry.get(key)}
+function box(p,c,x,y,z,w,h,d,r=0){
+ const g=geo([w,h,d,r].join(),()=>{
+  if(!r)return new T.BoxGeometry(w,h,d);
+  const a=w/2-r,b=h/2-r,t=r*.52,s=new T.Shape();
+  s.moveTo(-a+t,-b);s.lineTo(a-t,-b);s.quadraticCurveTo(a,-b,a,-b+t);s.lineTo(a,b-t);s.quadraticCurveTo(a,b,a-t,b);
+  s.lineTo(-a+t,b);s.quadraticCurveTo(-a,b,-a,b-t);s.lineTo(-a,-b+t);s.quadraticCurveTo(-a,-b,-a+t,-b);
+  return new T.ExtrudeGeometry(s,{depth:d-2*r,bevelThickness:r,bevelSize:r,bevelSegments:3,curveSegments:3}).translate(0,0,r-d/2);
+ });return solid(p,g,c,x,y,z);
+}
+function ball(p,c,x,y,z,w,h=w,d=w){
+ const o=solid(p,geo('sphere',()=>new T.SphereGeometry(1,20,14)),c,x,y,z);o.scale.set(w,h,d);return o;
+}
+function cyl(p,c,x,y,z,r,h,b=r,n=36){
+ return solid(p,geo('c'+[r,h,b,n],()=>new T.CylinderGeometry(r,b,h,n),),c,x,y,z);
+}
+function rim(p,c,x,y,z,r,t){
+ const o=solid(p,geo('r'+[r,t],()=>new T.TorusGeometry(r,t,10,48)),c,x,y,z);o.rotation.x=PI/2;return o;
+}
+function pipe(p,c,path,r){
+ return solid(p,new T.TubeGeometry(new T.CatmullRomCurve3(path.map(a=>new V(...a))),24,r,9),c,0,0,0);
+}
+function paint(w,h,draw,repeatX=1,repeatY=1,luminous=false){
+ const cv=document.createElement('canvas');cv.width=w;cv.height=h;draw(cv.getContext('2d'),w,h);
+ const map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(repeatX,repeatY);map.anisotropy=4;
+ return luminous?new T.MeshBasicMaterial({map}):new T.MeshStandardMaterial({map,roughness:.72});
+}
+function label(p,x,y,z,w,h,text,bg='#fff3d2',fg='#16303b'){
+ const m=paint(512,192,g=>{g.fillStyle=bg;g.fillRect(0,0,512,192);g.fillStyle=fg;g.font='900 86px Montserrat,sans-serif';g.textAlign='center';g.fillText(text,256,127,476)});
+ return solid(p,new T.PlaneGeometry(w,h),m,x,y,z);
+}
+function check(c,n=5){return paint(128,128,g=>{g.fillStyle='#fff4db';g.fillRect(0,0,128,128);g.fillStyle=c;g.globalAlpha=.56;g.fillRect(0,0,64,128);g.fillRect(0,0,128,64)},n,n/2)}
+function plant(p,x,y,z,scale){
+ const g=group(p,x,y,z);g.scale.setScalar(scale);
+ cyl(g,0xc45930,0,.18,0,.21,.36,.15);rim(g,0xe37848,0,.34,0,.212,.027);
+ for(let i=0;i<22;i++){
+  const a=i*2.4,r=.12+random()*.18;
+  let l=ball(g,[0x809e24,leaf,0x287741][i%3],cos(a)*r,.4+random()*.35,sin(a)*r,.09,.22,.053);
+  l.rotation.order='YXZ';l.rotation.y=PI/2-a;l.rotation.x=.45+random()*1.7;
+ }
+}
+function room(){
+ scene.add(statics);const p=statics;
+ const tiles=paint(512,512,(g,w,h)=>{
+  g.fillStyle='#c6b396';g.fillRect(0,0,w,h);
+  for(let j=0;j<4;j++)for(let i=0;i<4;i++){
+   g.fillStyle=['#fff1d3','#fff1d6','#ffefcb','#fde8c6'][(i+3*j)%4];g.fillRect(i*128+2,j*128+2,124,124);
+   g.fillStyle='#fffae6';g.fillRect(i*128+2,j*128+2,124,3);
+  }
+  for(let i=0;i<4500;i++){g.fillStyle='#a5764327';g.fillRect(random()*w,random()*h,1,1)}
+ },9,3);
+ box(p,tiles,0,1,-1.05,14.4,4.8,.14);
+ const counter=paint(512,256,(g,w,h)=>{
+  g.fillStyle='#ebbd80';g.fillRect(0,0,w,h);
+  for(let j=0;j<12;j++){g.fillStyle=j%2?'#844a2523':'#ffe3ab44';g.fillRect(0,j*h/12,w,h/12);
+  for(let i=0;i<25;i++){g.fillStyle='#68391622';g.fillRect(random()*w,(j+random())*h/12,random()*118,1)}}
+ },4,1);
+ box(p,counter,0,-.095,0,12,.19,1.92,.033);
+ box(p,edge,0,-1,0,12,1.63,1.65);
+ function door(x,y,z,w,h,side){
+  box(p,teal,x,y,z,w,h,.112,.024);box(p,0x16766f,x,y,z+.056,w-.18,h-.18,.035,.012);
+  box(p,0x258980,x,y,z+.075,w-.25,h-.25,.042,.019);
+  ball(p,copper,x+side*(w/2-.13),y+(y<0?.43:-.39),z+.15,.061);
+ }
+ for(let x=-5;x<=5;x++){
+  if(x!==4)for(let s of [-1,1])door(x+s*.245,-.965,.84,.48,1.46,-s);
+ }
+ for(let x=-2.5;x<=5.5;x++){
+  if(Math.abs(x)<1)continue;
+  box(p,edge,x,2,-.662,1,1.4,.66);door(x,2,-.33,.992,1.36,x%2<1?1:-1);
+  box(p,copper,x,1.29,-.37,1,.038,.14);
+ }
+ // Morning light and a gingham valance
+ const vista=paint(768,576,(g,w,h)=>{
+  let sky=g.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#6ebee8');sky.addColorStop(.75,'#fff7bc');g.fillStyle=sky;g.fillRect(0,0,w,h);
+  for(let j=0;j<340;j++){g.fillStyle=['#72b552','#b9da61','#9ac348','#dde77b','#609948'][j%5];g.beginPath();g.arc(random()*w,random()*260+320+sin(j)*50,random()*52,0,7);g.fill()}
+ },1,1,true);
+ box(p,vista,-4,1.53,-.94,2.86,2.6,.045);
+ for(let x of [-5.42,-4,-2.58])box(p,enamel,x,1.5,-.875,.083,2.65,.13);
+ for(let y of [.26,1.53,2.76])box(p,enamel,-4,y,-.862,2.95,.09,.15);
+ box(p,enamel,-4,.25,-.735,3.12,.12,.52,.03);
+ const curtains=check('#ff9f00',11);
+ box(p,curtains,-4,2.39,-.64,3.16,.79,.17,.064);
+ for(let i=0;i<15;i++)ball(p,i%2?0xffc544:0xffe39c,-5.49+i*.212,1.99,-.62,.12,.107,.088);
+ plant(p,-5.04,.315,-.54,1.16);plant(p,2.83,0,-.61,.85);
+ // sink, faucet and dish rack
+ box(p,metal,-4,.014,.14,1.43,.052,1.14,.023);
+ box(p,0x496373,-4,.045,.14,1.306,.04,1.02,.018);
+ box(p,0x8cb7ba,-4,.069,.14,1.2,.023,.9,.009);
+ pipe(p,metal,[[-4,.01,-.51],[-4,.76,-.51],[-4,.96,-.25],[-4,.91,.05],[-4,.73,.09]],.052);
+ cyl(p,metal,-4,.1,-.51,.1,.2);
+ for(let s of [-1,1]){cyl(p,metal,-4+.28*s,.09,-.51,.066,.17);cyl(p,s===1?teal:red,-4+.28*s,.183,-.51,.061,.03)}
+ for(let i=0;i<7;i++)box(p,metal,-5.22+.08*i,.05,.27,.024,.08,.77);
+ cyl(p,teal,-4.75,.207,-.501,.112,.4);cyl(p,enamel,-4.75,.46,-.501,.054,.13);box(p,ink,-4.7,.54,-.5,.17,.04,.06);
+ // range hood, backsplash, skillet hooks
+ box(p,metal,0,2.29,-.75,1.06,1.4,.46);
+ box(p,red,0,1.62,-.41,1.89,.37,1.1,.07);box(p,ink,0,1.44,-.37,1.91,.083,1.1,.025);
+ label(p,0,1.628,.149,.68,.18,'SUNDAY','#b62119','#fff5ca');
+ box(p,ink,0,.046,.015,1.94,.092,1.69,.03);
+ for(let x of [-.48,.48])for(let z of [-.38,.39]){
+  rim(p,metal,x,.101,z,.319,.014);rim(p,0x4e535c,x,.101,z,.231,.018);
+  for(let a of [-1,1])box(p,0x45454a,x+.25*a,.116,z,.17,.04,.045);
+ }
+ for(let i=0;i<4;i++){let o=cyl(p,ink,-.69+.46*i,-.11,.974,.077,.093);o.rotation.x=PI/2;box(p,enamel,o.position.x,-.077,1.024,.012,.04,.01)}
+ pipe(p,copper,[[1.13,1.15,-.81],[1.77,1.15,-.81],[2.76,1.15,-.81]],.021);
+ for(let i=0;i<5;i++){
+  const x=1.25+.27*i;
+  rim(p,copper,x,1.117,-.81,.051,.01).rotation.x=0;
+  cyl(p,i%2?wood:ink,x,.862,-.81,.03,.43);
+  if(i%2)ball(p,wood,x,.58,-.81,.096,.145,.043);
+  else box(p,metal,x,.57,-.81,.145,.24,.052,.025);
+ }
+ // wall oven with a brass rail and a red checked towel
+ box(p,ink,4,-.94,.91,1.88,1.47,.18,.055);box(p,metal,4,-.433,1.01,1.78,.35,.06,.02);
+ label(p,4,-.44,1.048,.55,.185,'12:00','#172a32','#74ffa4');
+ for(let x of [3.38,4.62])cyl(p,ink,x,-.44,1.073,.11,.1).rotation.x=PI/2;
+ box(p,0x36383d,4,-1.14,1.02,1.45,.71,.077,.035);box(p,copper,4,-.723,1.143,1.72,.067,.105,.03);
+ box(p,check('#db3126',4),4.714,-1.02,1.201,.339,.72,.067,.021);
+ // jars, pantry, fruit and citrus
+ for(let i=0;i<3;i++){
+  const x=3.42+i*.39,h=.65-i*.075;
+  cyl(p,enamel,x,h/2,-.55,.183,h);cyl(p,teal,x,h,-.55,.195,.071);
+  ball(p,copper,x,h+.062,-.55,.04);label(p,x,h*.53,-.36,.268,.112,['FLOUR','SUGAR','SALT'][i]);
+ }
+ cyl(p,red,4.66,.134,.14,.405,.24,.239);rim(p,enamel,4.66,.255,.14,.4,.017);
+ for(let i=0;i<8;i++)ball(p,[gold,red,leaf][i%3],4.66+.22*cos(i*2),i>5?.465:.29,.14+.2*sin(i*2),.152,.161,.154);
+ for(let x of [-2.59,-2.24,-1.89]){
+  cyl(p,x===-2.59?teal:enamel,x,.293,-.64,.155,.57);
+  cyl(p,copper,x,.578,-.64,.167,.068);
+  label(p,x,.324,-.48,.236,.12,x===-2.59?'TEA':x===-2.24?'JAVA':'DECAF');
+ }
+ box(p,check('#d72c2c',7),-1.6,.016,.165,.87,.026,1.04);
+ for(let x of [-6.26,6.26])box(p,teal,x,.3,-.1,1.21,4.3,2.2,.085);
+ box(p,0xbcaa8c,0,-1.83,0,17,.1,10);
+}
+function cup(p,x,y,z,c){
+ const m=group(p,x,y,z);
+ cyl(m,c,0,.153,0,.161,.293,.134);rim(m,enamel,0,.3,0,.156,.012);
+ rim(m,c,.178,.173,0,.088,.026).rotation.x=0;
+ m.liquid=cyl(m,bean,0,.301,0,.147,.004);return m;
+}
+function saucepan(p,x,y,z,c,r,h){
+ const pot=group(p,x,y,z);
+ cyl(pot,c,0,h/2,0,r,h,r*.94);rim(pot,enamel,0,h,0,r,.018);
+ for(let i of [-1,1])box(pot,ink,i*r*1.12,h*.72,0,r*.47,.066,.128,.03);
+ return pot;
+}
+function tools3D(){
+ const a=parts;
+ a.kettle=group(scene);
+ const k=a.kettle;
+ cyl(k,gold,0,.283,0,.206,.463,.333);ball(k,gold,0,.116,0,.326,.121,.326);
+ cyl(k,ink,0,.039,0,.298,.074);a.lid=group(k);cyl(a.lid,metal,0,.534,0,.206,.036);
+ cyl(k,ink,0,.518,0,.18,.006);ball(a.lid,ink,0,.586,0,.072,.048,.072);rim(k,copper,0,.132,0,.311,.02);
+ pipe(k,ink,[[-.18,.46,0],[-.434,.51,0],[-.482,.36,0],[-.418,.167,0],[-.289,.162,0]],.044);
+ pipe(k,gold,[[.21,.16,0],[.39,.19,0],[.501,.509,0],[.614,.516,0]],.042);
+ a.stream=cyl(scene,0x80d8f5,0,0,0,.027,1);
+ a.mug=cup(scene,-1.6,.035,.36,red);
+ a.measure=group(scene,-2.24,.014,.32);
+ box(a.measure,ink,0,.065,0,.632,.12,.638,.042);
+ cyl(a.measure,metal,0,.17,0,.233,.149,.188);
+ a.grounds=ball(a.measure,bean,0,.24,0,.217,.073,.217);
+ a.methods=brewers.map((_,i)=>group(scene,-1.6,i===1?.035:.35,.36));
+ const [cone,press,moka,aero]=a.methods;
+ cyl(cone,enamel,0,.171,0,.264,.286,.08);cyl(cone,teal,0,.031,0,.219,.044);
+ rim(cone,teal,0,.317,0,.254,.015);cyl(cone,bean,0,.318,0,.218,.01);
+ cyl(press,0x905934,0,.28,0,.18,.51);for(let h of [.048,.515,.563])cyl(press,metal,0,h,0,.193,.05);
+ rim(press,ink,.218,.264,0,.129,.034).rotation.x=0;
+ a.rod=group(press);cyl(a.rod,metal,0,.72,0,.018,.35);ball(a.rod,ink,0,.92,0,.054);
+ cyl(moka,metal,0,.12,0,.122,.24,.194,8);cyl(moka,ink,0,.25,0,.115,.046);
+ cyl(moka,metal,0,.425,0,.19,.31,.119,8);cyl(moka,metal,0,.6,0,.06,.05,.203,8);
+ ball(moka,ink,0,.646,0,.039);pipe(moka,ink,[[.147,.543,0],[.303,.543,0],[.304,.237,0]],.03);
+ cyl(aero,ink,0,.03,0,.194,.055,.194,8);cyl(aero,0x394753,0,.25,0,.123,.412);
+ label(aero,0,.26,.126,.184,.08,'PRESS','#394753','#ff853d');
+ a.piston=group(aero);cyl(a.piston,ink,0,.57,0,.098,.285);cyl(a.piston,ink,0,.72,0,.151,.03);
+ a.pot=saucepan(scene,-.22,.127,.254,red,.494,.447);
+ a.small=saucepan(scene,.51,.13,-.366,teal,.312,.31);
+ cyl(a.small,red,0,.317,0,.29,.01);
+ a.serving=group(scene,.565,.126,.495);
+ cyl(a.serving,teal,0,.129,0,.305,.252,.186);
+ rim(a.serving,enamel,0,.249,0,.302,.018);
+ a.portion=cyl(a.serving,0xb45726,0,.258,0,.286,.025);
+ a.water=cyl(a.pot,0x6cbfd6,0,.449,0,.46,.012);a.water.material=a.water.material.clone();
+ a.flame=rim(scene,0xff6611,-.22,.146,.254,.48,.027);
+ a.food=group(a.pot,0,.47,0);
+ for(let j=0;j<32;j++){
+  const ang=j*2.4,r=.065*Math.sqrt(j);
+  const piece=ball(a.food,gold,r*cos(ang),random()*.027,r*sin(ang),.066,.032,.034);
+  piece.rotation.y=ang;
+ }
+ a.spots=group(a.serving,0,.274,0);
+ for(let j=0;j<33;j++){
+  const r=.042*Math.sqrt(j);
+  ball(a.spots,gold,r*cos(j*2.4),.053-r*.14,r*sin(j*2.4),.051,.026,.028).rotation.y=j*2.4;
+ }
+ a.noodles=group(a.pot,0,.49,0);
+ for(let j=0;j<13;j++){
+  const path=Array.from({length:22},(_,i)=>{
+   const t=i*.53, r=.09+j*.024+.024*sin(t*4);
+   return [cos(t)*r,.019*cos(t*2+j*.8),sin(t)*r];
+  });
+  pipe(a.noodles,j%2?0xffc341:0xffe08a,path,.014);
+ }
+ a.curls=a.noodles.clone();a.curls.scale.setScalar(.65);a.curls.position.set(0,.289,0);a.serving.add(a.curls);
+ a.bubbles=Array.from({length:21},(_,i)=>ball(a.pot,enamel,.36*cos(i*4)*random(),.49,.32*sin(i*4)*random(),.022));
+ a.board=box(scene,wood,2,.063,.168,1.52,.116,.98,.051);
+ for(let i=0;i<6;i++)box(a.board,0xd79959,-.6+i*.24,.06,0,.102,.006,.877);
+ a.produce={};for(const [veg,n] of [['Onion',4],['Onion',6],['Onion',7],['Green bell pepper',6],['Celery',5]])a.produce[veg+n]=dicedModel(veg,n);
+ a.knife=group(scene);
+ const blade=new T.Shape();blade.moveTo(-.457,.146);blade.lineTo(.279,.148);blade.lineTo(.275,.002);blade.lineTo(-.099,.002);blade.quadraticCurveTo(-.391,.007,-.457,.146);
+ solid(a.knife,new T.ExtrudeGeometry(blade,{depth:.014,bevelEnabled:false}),metal,.007,0,0).rotation.y=-PI/2;
+ box(a.knife,ink,0,.116,.453,.072,.078,.354,.029);
+ for(let z of [.36,.466,.563])ball(a.knife,metal,0,.156,z,.012);
+ a.guide=group(scene,2,.163,.11);
+ const guideMat=new T.MeshBasicMaterial({color:0x37ff9d,depthTest:false,transparent:true});
+ for(let j=-5;j<=5;j++)box(a.guide,guideMat,0,0,j*.077,.017,.009,.052).renderOrder=6;
+ a.drip=group(scene,-2.35,.018,.08);
+ box(a.drip,ink,0,.057,0,.755,.104,.738,.047);box(a.drip,teal,0,.5,-.228,.681,.947,.31,.052);
+ box(a.drip,teal,0,.852,0,.733,.311,.72,.072);
+ cyl(a.drip,ink,0,.66,.147,.228,.13,.161);label(a.drip,-.08,.855,.365,.34,.119,'BREW');
+ ball(a.drip,red,.224,.858,.37,.058);
+ a.carafe=group(scene);
+ cyl(a.carafe,0x9ab5bf,0,.237,0,.173,.37,.26);rim(a.carafe,ink,0,.06,0,.245,.026);
+ rim(a.carafe,ink,.258,.237,0,.128,.035).rotation.x=0;cyl(a.carafe,ink,0,.441,0,.198,.05);
+ a.java=cyl(a.carafe,bean,0,.134,0,.258,.116,.258);
+ a.drips=cyl(a.drip,bean,0,.57,.154,.011,.16);
+ a.grinder=group(scene,-1.5,.03,.12);
+ cyl(a.grinder,red,0,.176,0,.21,.352);cyl(a.grinder,metal,0,.357,0,.213,.051);
+ cyl(a.grinder,0x67412b,0,.486,0,.23,.212,.174);cyl(a.grinder,ink,0,.615,0,.241,.05);
+ a.dial=cyl(a.grinder,ink,0,.198,.223,.097,.058);a.dial.rotation.x=PI/2;
+ a.pizza=group(scene);
+ cyl(a.pizza,wood,0,.144,0,.421,.08);cyl(a.pizza,red,0,.19,0,.393,.028);
+ cyl(a.pizza,0xffcd6c,0,.216,0,.368,.028);
+ for(let j=0;j<14;j++)cyl(a.pizza,0xb33824,Math.sqrt(j)*.084*cos(j*2.4),.236,Math.sqrt(j)*.084*sin(j*2.4),.052,.015);
+ a.tacos=group(scene,2,.152,.098);
+ for(let j=-1;j<=1;j++){
+  const shell=group(a.tacos,j*.417,.066,0);shell.rotation.y=.16;
+  for(const s of [-1,1]){
+   const half=cyl(shell,gold,s*.086,.124,0,.264,.041,.264,40);
+   half.scale.x=.71;half.rotation.z=s*1.25;
+  }
+  for(let k=0;k<28;k++)ball(shell,[leaf,bean,red,0xff9d17,leaf][k%5],random()*.144-.072,random()*.123+.193,random()*.374-.187,.046,.056,.049);
+ }
+ a.cutlets=group(scene);
+ for(let s of [-1,1]){
+  ball(a.cutlets,0xc47828,s*.309,.178,0,.264,.081,.348);
+  ball(a.cutlets,red,s*.309,.234,0,.242,.055,.31);
+  ball(a.cutlets,enamel,s*.309,.269,0,.212,.048,.279);
+  for(let j=0;j<6;j++)ball(a.cutlets,leaf,s*.31+.145*sin(j*2.4),.312,.124*cos(j*2.4),.031,.015,.03);
+ }
+ a.bread=group(scene,2,.15,.175);
+ for(let j=-1;j<=1;j++){
+  cyl(a.bread,enamel,j*.491,.06,0,.235,.113,.194);
+  cyl(a.bread,[0xfff8dc,gold,wood][j+1],j*.491,.118,0,.207,.01);
+ }
+ a.sk=group(scene,-.242,.143,.227);
+ cyl(a.sk,ink,0,.085,0,.51,.162,.448);box(a.sk,ink,.701,.136,.114,.548,.078,.122,.038);
+ rim(a.sk,metal,0,.169,0,.503,.013);
+ a.beef=group(a.sk);
+ for(let j=0;j<78;j++)ball(a.beef,j%2?0x864728:0xac653c,.048*Math.sqrt(j)*cos(j*2.4),.178+random()*.048,.048*Math.sqrt(j)*sin(j*2.4),.081,.046,.053);
+ a.fry=group(a.sk);
+ for(let s of [-1,1])ball(a.fry,0xe49f4e,.201*s,.181,0,.18,.074,.335);
+ a.rice=group(scene,.535,.141,-.341);saucepan(a.rice,0,0,0,teal,.33,.333);
+ ball(a.rice,enamel,0,.34,0,.326,.049,.324);
+ for(let j=0;j<41;j++)ball(a.rice,enamel,.044*Math.sqrt(j)*cos(j*2.4),.389,.044*Math.sqrt(j)*sin(j*2.4),.036,.016,.014);
+ a.mix=group(scene,2,.13,.25);cyl(a.mix,teal,0,.21,0,.49,.41,.294);
+ rim(a.mix,enamel,0,.418,0,.484,.018);a.batter=cyl(a.mix,0xe8aa62,0,.425,0,.46,.013);a.batter.material=a.batter.material.clone();
+ a.chips=group(a.mix);
+ for(let i=0;i<31;i++)ball(a.chips,bean,.071*Math.sqrt(i)*sin(i*2.4),.443,.071*Math.sqrt(i)*cos(i*2.4),.024);
+ a.mixer=group(scene,2,.14,.25);
+ box(a.mixer,red,0,.071,-.12,1.13,.137,1.23,.061);
+ box(a.mixer,red,-.39,.656,-.319,.328,1.19,.441,.128);
+ box(a.mixer,red,-.14,1.167,-.047,.83,.383,.99,.138);
+ box(a.mixer,metal,-.14,1.146,-.048,.845,.086,1.003,.032);
+ label(a.mixer,-.14,1.144,.461,.444,.077,'SUNDAY','#e2ded7','#223333');
+ cyl(a.mixer,metal,0,.943,0,.106,.158);
+ ball(a.mixer,ink,.302,1.147,.195,.061);
+ a.whisk=group(a.mixer);cyl(a.whisk,metal,0,.691,0,.039,.419);
+ for(let i=0;i<4;i++)pipe(a.whisk,metal,[[0,.645,0],[.177,.436,0],[0,.342,0],[-.177,.436,0],[0,.645,0]],.014).rotation.y=i*.75;
+ a.machine=group(scene,-4,-.952,1.02);
+ box(a.machine,metal,0,0,0,1.819,1.515,.157,.048);
+ box(a.machine,ink,0,.562,.081,1.742,.23,.045,.02);
+ label(a.machine,-.515,.566,.112,.518,.124,'SUNDAY','#202b39','#ffeecc');
+ box(a.machine,ink,0,.311,.142,1.468,.086,.151,.032);
+ a.lamp=ball(a.machine,teal,.688,.56,.122,.046);
+ for(let j=0;j<4;j++)ball(a.machine,metal,j*.112+.154,.56,.122,.032);
+ a.tray=group(scene,2,.14,.32);a.tray.add(a.pizza,a.cutlets);
+ box(a.tray,metal,0,.056,0,1.42,.09,.848,.038);
+ a.cookies=group(a.tray);
+ for(let i=0;i<12;i++){
+  let g=group(a.cookies,(i%4-1.5)*.326,.114,(Math.floor(i/4)-1)*.267);
+  ball(g,0xd58a41,0,0,0,.129,.05,.127);
+  for(let j=0;j<6;j++)ball(g,bean,.071*sin(j*2.4),.043,.066*cos(j*2.4),.019);
+ }
+ a.casserole=group(a.tray);
+ box(a.casserole,red,0,.151,0,1.34,.23,.802,.084);
+ box(a.casserole,0xf9bb49,0,.269,0,1.254,.06,.738,.027);
+ for(let i=0;i<52;i++)ball(a.casserole,i%3?enamel:0xc56a31,random()*1.13-.56,.296,random()*.609-.304,.064,.018,.043);
+ a.ovenLight=box(scene,0xbb5427,4,-1.117,1.07,1.37,.606,.025,.011);
+ a.spoon=group(scene);ball(a.spoon,wood,0,0,0,.083,.114,.038);cyl(a.spoon,wood,0,.361,0,.024,.659);
+ a.wash=group(scene,-4,.113,.195);a.scrub=box(scene,gold,0,0,0,.31,.119,.185,.04);
+ box(a.scrub,leaf,0,-.052,0,.313,.047,.18,.018);
+ a.dishes={};
+ for(const d of new Set(gear.flat())){
+  let g=a.dishes[d]=group(a.wash);
+  if(['Pot','Dutch oven','Saucepan','Colander','Skillet'].includes(d))saucepan(g,0,0,0,d==='Colander'?metal:red,.336,.245);
+  else if(['Spoon','Fork','Teaspoon','Thermometer','Tongs','Spatula'].includes(d)){
+   box(g,metal,0,.03,.078,.066,.046,.58,.021);
+   if(d==='Fork')for(let j=-1;j<=1;j++)box(g,metal,j*.058,.03,-.26,.028,.026,.26);
+   else ball(g,metal,0,.035,-.243,.108,.03,.15);
+  }else if(['Sheet pan','Board','Baking dish','Breading tray'].includes(d))box(g,d==='Board'?wood:metal,0,.05,0,.943,.08,.64,.038);
+  else if(['Mug','Measuring cup','Brewer'].includes(d))cup(g,0,.017,0,d==='Mug'?red:teal);
+  else cyl(g,enamel,0,.081,0,.344,d==='Plate'?.052:.158,.21);
+ }
+ a.grime=Array.from({length:10},(_,i)=>ball(a.wash,bean,.12*sin(i*4),.18,.13*cos(i*4),.049,.019,.056));
+ a.foam=Array.from({length:28},()=>ball(a.wash,0xe4fcff,random()*.66-.33,.24+random()*.087,random()*.492-.246,.063));
+ a.rack=Array.from({length:6},(_,i)=>group(scene,-5.27+i*.115,.335,.29));
+ // Steam wisps
+ const mist=paint(64,64,g=>{let grad=g.createRadialGradient(32,32,0,32,32,32);grad.addColorStop(0,'#ffffffe3');grad.addColorStop(1,'#ffffff00');g.fillStyle=grad;g.fillRect(0,0,64,64)});
+ a.steam=Array.from({length:13},()=>{let o=new T.Sprite(new T.SpriteMaterial({map:mist.map,transparent:true,depthWrite:false}));scene.add(o);return o});
+}
+
+// Build curved patches that separate into actual pieces along both cutting axes.
+function dicedModel(kind,n){
+ const root=group(scene,2,.136,.11),cols=Math.ceil(n/2)+1,rows=Math.floor(n/2)+1;
+ const xspan=.75,zspan=kind==='Celery'?.42:.67;
+ const color=kind==='Onion'?0xffedca:kind==='Celery'?0xbdd85b:0x56a833;
+ const skin=kind==='Onion'?0xb24772:kind==='Celery'?0x6eac38:0x307938;
+ function point(u,v,low){
+  const x=u*2-1,z=v*2-1;
+  const round=kind==='Onion';
+  return [x*xspan*.5*(round?Math.sqrt(1-z*z*.48):1),
+   low?0:round?.028+.287*Math.sqrt(Math.max(0,(1-x*x)*(1-z*z))):.09+.018*sin(14*x),
+   z*zspan*.5*(round?Math.sqrt(1-x*x*.48):1)];
+ }
+ for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
+  const g=group(root);g.userData={i,j};
+  const positions=[],indices=[],faces=[];
+  function face(p,q,r,s,shade){
+   const k=positions.length/3;
+   positions.push(...p,...q,...r,...s);indices.push(k,k+1,k+2,k+2,k+3,k);faces.push(shade);
+  }
+  const div=6;
+  for(let a=0;a<div;a++)for(let b=0;b<div;b++){
+   const u=(i+a/div)/cols,v=(j+b/div)/rows,du=1/(div*cols),dv=1/(div*rows);
+   const p=point(u,v),q=point(u,v+dv),r=point(u+du,v+dv),s=point(u+du,v);
+   face(p,q,r,s,1);
+   for(const [l,t,ok] of [[p,q,a===0],[q,r,b===div-1],[r,s,a===div-1],[s,p,b===0]]){
+    if(ok)face(t,l,[l[0],0,l[2]],[t[0],0,t[2]],0);
+   }
+  }
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setIndex(indices);geo.computeVertexNormals();
+  const attrs=[mat(color),mat(skin)].map(m=>{let c=m.clone();c.side=T.DoubleSide;return c});
+  const ids=[[],[]];faces.forEach((shade,f)=>ids[shade].push(...indices.slice(6*f,6*f+6)));
+  geo.setIndex([...ids[0],...ids[1]]);geo.addGroup(0,ids[0].length,0);geo.addGroup(ids[0].length,ids[1].length,1);
+  const mesh=new T.Mesh(geo,attrs);mesh.castShadow=mesh.receiveShadow=true;g.add(mesh);
+ }
+ root.userData={cols,rows,xspan,zspan};return root;
+}
+let bladeX=0,cutDelay=0,sliced=false;
+function cutLine(){
+ const {cols,rows,xspan,zspan}=parts.veg.userData;
+ return hit<cols-1?xspan*((hit+1)/cols-.5):zspan*((hit-cols+2)/rows-.5);
+}
+function setBoard(){
+ if(task.type!=='chop')return;
+ parts.veg=parts.produce[task.veg+task.n];
+ bladeX=-.43;cutDelay=0;sliced=false;
+}
+function pointBlade(){
+ const pt=pickPlane(.16);
+ if(!pt||Math.abs(pt.z-.1)>.73||Math.abs(pt.x-2)>.78)return false;
+ bladeX=clamp(pt.x-2,-.48,.48);return true;
+}
+function slice(){
+ if(cutDelay>0||sliced)return;
+ if(Math.abs(bladeX-cutLine())>.089-rank(level)*.004)return fault('Uneven cut. Line up with the green guide.');
+ bladeX=cutLine();cutDelay=.31;sliced=true;noise(.127,.19,2700);
+}
+function cutting(dt){
+ if(cutDelay>0){
+  cutDelay=Math.max(0,cutDelay-dt);
+  if(sliced&&cutDelay<=.145){
+   sliced=false;hit++;noise(.107,.44,560);sound(150,.072,'triangle',72,.12);
+   if(hit===parts.veg.userData.cols-1&&hit<task.n){cutDelay=.58;bladeX=-.43;feedbackLine('Quarter turn. Crosscut the strips into dice.')}
+   else if(hit===task.n)cutDelay=.46;
+  }
+  if(cutDelay<=0&&hit===task.n)finish();
+  return;
+ }
+ const move=Number(isHeld('right'))-Number(isHeld('left'));
+ if(move)bladeX=clamp(bladeX+move*dt*.55,-.49,.49);
+ if(wasPressed('left')||wasPressed('right'))bladeX=clamp(bladeX+(wasPressed('right')?1:-1)*.047,-.49,.49);
+}
+function drawBoard(dt,visible){
+ const a=parts;
+ Object.values(a.produce).forEach(o=>o.visible=visible&&o===a.veg);
+ a.knife.visible=visible;a.guide.visible=visible&&hit<task.n&&cutDelay<=0;
+ if(!visible)return;
+ const g=a.veg,{cols}=g.userData,cross=hit>=cols-1;
+ g.rotation.y=T.MathUtils.damp(g.rotation.y,cross?PI/2:0,10,dt);
+ for(const tile of g.children){
+  const {i,j}=tile.userData;
+  tile.position.x=T.MathUtils.damp(tile.position.x,-.034*Math.max(0,Math.min(hit,cols-1)-i),14,dt);
+  tile.position.z=T.MathUtils.damp(tile.position.z,-.044*Math.max(0,hit-cols+1-j),14,dt);
+ }
+ const cut=clamp(1-Math.abs(cutDelay-.145)/.165,0,1);
+ a.knife.position.set(2+bladeX,.159+.32*(1-cut),.135-.093*cut);
+ a.knife.rotation.x=-.09*(1-cut);
+ a.guide.position.x=2+cutLine();
+ const near=Math.abs(bladeX-cutLine())<=.089-rank(level)*.004;
+ a.knife.children[1].material=mat(near?teal:ink);
+ $('readout').textContent=hit+' / '+task.n;
+ $('fill').style.width=hit/task.n*100+'%';
+}
+let temperature=123,probe=false,probeTime=0,illness=0;
+function roast(){
+ if(!running){
+  running=true;probe=false;renderPrompt();noise(.43,.14,2200);
+ }else{
+  running=false;probe=true;renderPrompt();sound(800,.18,'sine');
+ }
+}
+function checkDinner(){
+ if(!probe||running)return;
+ if(temperature>=165)return finish();
+ illness+=25;score=Math.max(0,score-25);
+ storeRun();say(24);noise(.32,.2,330);sound(264,.55,'triangle',70);
+ $('resultName').textContent='Chicken Parmesan · Service failed';
+ $('over-title').textContent='He got sick.';
+ $('receipt').innerHTML='<div><span>Center temperature</span><b>'+temperature+' °F</b></div><div><span>Undercooked chicken</span><b>−25</b></div><div><span>Score</span><b>'+score+' / 100</b></div>';
+ $('over-detail').textContent='Your husband got sick. The cheese was bubbling, but the chicken was undercooked.';
+ $('reward').textContent='Retry the bake. Check both cutlets with a thermometer and reach at least 165 °F in the center.';
+ $('over-best').textContent='';$('next').textContent='Retry the bake';show('over');
+}
+function showProbe(){
+ $('desc').textContent=probe?'Cooler center reads '+temperature+' °F. '+(temperature<165?'Undercooked. Return it to the oven.':'Both cutlets reached 165 °F. Serve on a clean plate.'):task.hint;
+ if(!probe||temperature<165)addButton(running?'Probe both centers  ·  E':probe?'Keep cooking  ·  E':'Bake  ·  E',roast);
+ if(probe)addButton(temperature<165?'Serve anyway  ·  2':'Serve  ·  E',checkDinner,'red');
+}
+
+const speech=["Somewhere, a barista is waiting for you. Today, she will wait in vain.", "Fill the kettle with water. Two hundred and fifty milliliters will suffice.", "Switch it on. We will now witness the birth of a bubble.", "", "Pour the hot water into the mug. Leave room for disappointment.", "", "Drink your coffee. They have spelled your name correctly for the first time.", "And now, the dishes. They were here when you went to bed. They have not moved.", "Three minutes separate us from dinner. Read the packet.", "You must drain the macaroni. The orange dust is powerless against a lake.", "The onion has made you cry. It has done more for you than your therapist.", "A simmer is a quiet disturbance. A rolling boil is an uprising.", "The recipe calls for softened butter. You have been given an entire afternoon to misunderstand this.", "Boil the pasta, make the sauce, and assemble the layers. Civilization hangs by a thread.", "The dishes are clean. For a brief moment, there is peace in the kitchen.", "Choose your apparatus. Each one promises to change your life. Each one makes coffee.", "Weigh the ground coffee. This is the first time the kitchen scale has been removed from its box.", "Wet the grounds and wait. The coffee is said to bloom.", "Four minutes of silence. Even the telephone must accept this.", "Watch the stream. When it turns pale, take the pot off the heat.", "Press slowly. There is no prize for being the first to arrive at the bottom.", "It is Tuesday. A family in the Midwest has opened a packet marked mild.", "In Louisiana, even the onion is part of a holy trinity.", "A golden crust tells us nothing of the interior. Use the thermometer.", "Your husband is sick. He has described the chicken as medium rare. This is not a compliment.", "This is a coffee maker. It has one button. I believe in you.", "Cold water goes in the reservoir. The machine will heat it for you.", "There is a photograph of a pizza on the box. It is a work of fiction.", "Tonight, we shall remove a small rectangle of ice from its cardboard prison."];
+const canvas=renderer.domElement;
+let narrator=saved.get('narration',true),lastVoice=null,wasLive=false,remaining=0;
+function silence(){lastVoice=null;remaining=0;$('subtitle').textContent=''}
+function say(n){
+ silence();if(n==null||!narrator)return;
+ lastVoice=n;$('subtitle').textContent=speech[n];remaining=Math.max(4,speech[n].length*.059);
+}
+function toggleVoice(){
+ narrator=!narrator;saved.set('narration',narrator);
+ if(!narrator)silence();else if(state==='playing')say(task.vo);
+ $('voice').textContent=narrator?'On':'Off';$('toggle').textContent='Captions '+(narrator?'on':'off');
+}
+let records=FIXED_SEED?{}:saved.get('results',{}), checkpoint=FIXED_SEED?null:saved.get('state',null);
+const earned=i=>Object.hasOwn(records,i);
+if(!checkpoint||!Number.isInteger(checkpoint.errors)||!names[checkpoint.level]||!brewers[checkpoint.method]||!recipe(checkpoint.level,checkpoint.method)[checkpoint.index])checkpoint=null;
+let level=checkpoint?.level??course.find(i=>!Object.hasOwn(records,i))??0;
+if(level<0)level=0;
+let method=0,index=0,steps=[],task,errors=0,station=-1,progress=0,running=false,hit=0,clock=0,feedback=0,choices=[],tags=[],holding=false,drag=null,lastMove=0,turn=0,anim=0;
+let viewX=0,viewZ=4.7,goalX=0,goalZ=4.7,focus=false,aim=.5,targetY=.5,eye=1.9,targetEye=1.9;
+const ref=new V(),buttons=$('actions'),clamp=T.MathUtils.clamp;
+const dots=n=>String(n).padStart(2,'0');
+function place(s){return s===3&&level===5?'Mixing station':places[s]}
+// A completed lesson earns a permanent appliance, even after a low score.
+const unlocked=i=>rank(i)===0||earned(previous(i));
+const canBrew=i=>i===4||earned(brewKeys[i]);
+function available(){
+ const next=course.find(i=>!earned(i))??0;
+ return checkpoint?.level??(next<0?0:next);
+}
+let cycle=0;
+function showGear(i){
+ const locked=!unlocked(i);
+ $('gift').innerHTML=locked?'<strong>'+prizes[previous(i)]+' required</strong> · Finish '+names[previous(i)]+'<br><i>“Maybe your husband will buy this for you.”</i>':earned(i)?'<strong>Owned</strong> · '+prizes[i]:'<strong>Wash up to unlock</strong> · '+prizes[i];
+ $('start').textContent=(checkpoint?.level===level?'Resume '+names[level]:level===0?'Start tutorial':'Cook '+names[level])+'   ›';
+}
+function book(){
+ $('levels').replaceChildren();
+ $('track').textContent=level>=10?'Switch to cooking course ›':'Easy start · Frozen dinners ›';
+ route(level).forEach((i,j)=>{
+  const name=names[i];
+  const btn=document.createElement('button');
+  const locked=!unlocked(i);
+  btn.innerHTML='<em>'+dots(level>=10?j+1:j)+'</em>'+name+'<b>'+(locked?prizes[previous(i)]:checkpoint?.level===i?'Resume':earned(i)?records[i]+'/100':i===0?'Tutorial':'Ready')+'</b>';
+  btn.classList.toggle('locked',locked);
+  btn.classList.toggle('selected',i===level);
+  btn.title=locked?'Maybe your husband will buy this for you. Finish '+names[previous(i)]+' to unlock the '+prizes[previous(i)]+'.':'Earn a '+prizes[i];
+  btn.onclick=()=>{
+   if(locked){showGear(i);sound(220,.14,'triangle',130);return}
+   level=i;begin()
+  };
+  $('levels').append(btn);
+ });
+ showGear(level);
+}
+function toBook(){silence();focus=false;sceneView();level=available();book();show('title')}
+function begin(){_unlockSound();startRound()}
+function storeRun(){
+ checkpoint={level,method,index,errors,illness};if(!FIXED_SEED)saved.set('state',checkpoint);
+}
+function reset(){
+ if(!unlocked(level))level=available();
+ const resumed=checkpoint?.level===level?checkpoint:null;
+ method=resumed?.method??4;illness=resumed?.illness??0;index=resumed?.index??0;errors=resumed?.errors??0;score=Math.max(0,100-errors*4-illness);
+ steps=recipe(level,method);feedback=0;$('feedback').textContent='';
+ station=-1;sceneView();rackDishes();setTask(false);
+ if(renderer.domElement.isConnected&&booted){storeRun();say(task.vo)}
+}
+function rackDishes(){
+ parts.rack.forEach((slot,i)=>{
+  slot.clear();
+  if(i>=gear[level].length)return;
+  const item=parts.dishes[gear[level][i]].clone();
+  item.visible=true;item.rotation.z=1.4;item.scale.setScalar(.67);slot.add(item);
+ });
+}
+function setTask(advance){
+ task=steps[index];temperature=123;probe=false;probeTime=0;setBoard();cycle=0;progress=hit=turn=lastMove=0;running=holding=false;drag=null;anim=0;
+ choices=task.options?.map((_,i)=>i)??[];
+ if(task.type==='brew')choices=[4,1,0,3,2];
+ if(task.type==='choose')for(let i=choices.length-1;i>0;i--){let j=Math.floor(random()*(i+1));[choices[i],choices[j]]=[choices[j],choices[i]]}
+ if(!focus)goalX=locations[task.s]*(camera.aspect<1?1:.75);
+ if(advance){
+  if(station!==task.s){sceneView();goalX=locations[task.s]*(camera.aspect<1?1:.75)}else zoom(task.s);
+  storeRun();
+  if(task.vo!=null)say(task.vo);
+ }
+ renderPrompt();
+}
+function sceneView(){focus=false;station=-1;goalX=0;goalZ=4.8;targetY=.36;targetEye=1.94}
+function zoom(s){
+ station=s;focus=true;goalX=locations[s];goalZ=s===4?3.32:camera.aspect<.75?2.56:2.06;
+ targetY=s===4?-1.81:.028;targetEye=s===4?.38:1.93;
+ if(s===0)goalX-=.16;
+ if(task.type==='chop'){targetEye=2.34;goalZ=1.56;targetY=.022}
+ if(level===5&&s===3&&[2,3].includes(index)){goalZ=2.72;targetY=.22}
+}
+function feedbackLine(line){$('feedback').textContent=line;feedback=3.25}
+function visit(s){
+ if(state!=='playing'||focus)return;
+ if(s!==task.s){
+  const messages=['The sink has no jurisdiction over this step.','Caffeine cannot complete this step for you.','The stove appreciates your enthusiasm. Try the '+place(task.s).toLowerCase()+'.','You have located a horizontal surface. Keep looking.','The oven has no idea what to do with that.'];
+  feedbackLine(messages[s]);sound(180,.17,'triangle',95);return;
+ }
+ $('feedback').textContent='';zoom(s);renderPrompt();sound(440,.11,'triangle',650);
+ if(task.type==='brew'&&lastVoice==null&&earned(3))say(15);
+}
+function addButton(label,fn,cls=''){
+ const btn=document.createElement('button');btn.className=cls;btn.textContent=label;
+ btn.onclick=e=>{e.stopPropagation();if(state==='playing')fn()};
+ buttons.append(btn);return btn;
+}
+function runMachine(){
+ if(!earned(6)||task.type!=='wash'||cycle||!focus)return;
+ cycle=.001;holding=false;drag=null;zoom(0);targetEye=.23;targetY=-1.62;goalZ=3.14;
+ noise(.65,.23,2700);sound(674,.16,'triangle',845);
+ renderPrompt();
+}
+function renderPrompt(){
+ $('chapter').textContent=(level>=10?'Easy '+dots(rank(level)+1):level?'Recipe '+dots(rank(level)):'Tutorial'+(index?' / '+brewers[method]:''))+'   ·   '+(index+1)+' / '+steps.length;
+ $('recipe').textContent=names[level];
+ $('progress').innerHTML=steps.map((_,i)=>'<i class="'+(i<index?'done':i===index?'now':'')+'"></i>').join('');
+ $('task').textContent=task.title;
+ $('step').textContent=task.type==='wash'?'Dish '+(task.k+1)+' / '+gear[level].length+'   ·   Sink':(focus?'At the ':'Go to the ')+place(task.s);
+ $('desc').textContent=task.hint;
+ buttons.replaceChildren();$('meter').style.display='none';
+ tags.forEach((t,i)=>{t.className=i===task.s?'here':'';t.firstChild.textContent=place(i)});
+ if(cycle){
+  $('task').textContent='Run the dishwasher';
+  $('desc').textContent='Heavy cycle. Your work here is done.';
+  $('meter').style.display='flex';$('fill').hidden=false;$('needle').hidden=$('sweet').hidden=true;
+  $('actions').style.marginTop='0';
+ }else if(!focus)addButton('Go to '+place(task.s)+'  ·  E',()=>visit(task.s),'red');
+ else if(task.type==='probe')showProbe();
+ else if(task.type==='chop'){
+  $('desc').textContent=task.hint+' Aim with the mouse or A/D. Cut on green.';
+  $('meter').style.display='flex';$('needle').hidden=$('sweet').hidden=true;$('fill').hidden=false;
+  addButton('Cut  ·  E',act,'red');
+ }
+ else if(choices.length){
+  choices.forEach((c,i)=>{
+   const locked=task.type==='brew'&&!canBrew(c);
+   let b=addButton((i+1)+'  '+task.options[c],()=>choose(i));
+   if(locked){b.className='blocked';b.textContent+=' · Locked'}
+  });
+ }else if(task.type==='action')addButton(task.label+'  ·  E',finish,'red');
+ else{
+  const timed=task.type==='time';
+  $('meter').style.display='flex';
+  $('needle').hidden=$('sweet').hidden=!timed;$('fill').hidden=timed;
+  $('sweet').style.left=(center()-width())*100+'%';$('sweet').style.width=width()*200+'%';
+  if(timed)addButton(running?'Stop in green  ·  E':task.label+'  ·  E',act,'red');
+  else if(task.type==='wash'&&progress>=1)addButton('Rinse & rack  ·  E',finish,'red');
+  else{
+   const wash=task.type==='wash',mix=task.fx==='butter';
+   $('desc').textContent=task.hint+(mix?'':wash?' Drag side to side.':' Trace circles.');
+   let btn=addButton(mix?'Hold to mix  ·  Space':wash?'Hold to scrub  ·  Space':'Hold to stir  ·  Space',()=>{},'red');
+   btn.onpointerdown=e=>{e.preventDefault();holding=true;btn.setPointerCapture(e.pointerId)};
+   btn.onlostpointercapture=()=>holding=false;
+  }
+ }
+ if(!cycle&&focus&&task.type==='wash'&&earned(6))addButton('Dishwasher · G',runMachine);
+ $('actions').style.marginTop=cycle?'0':'';
+ $('order').classList.toggle('many',choices.length>=4&&focus);
+}
+function center(){return task.type==='chop'?.5:task.center??.5}
+function width(){return task.type==='chop'?.177-level*.012:task.span??.1}
+function fault(line){
+ errors++;score=Math.max(0,100-errors*4-illness);storeRun();feedbackLine(line+'   −4');
+ shake=.085;sound(193,.29,'sawtooth',60,.085);running=false;progress=0;renderPrompt();
+}
+function choose(i){
+ if(i>=choices.length)return;
+ const selected=choices[i];
+ if(task.type==='brew'){
+  if(!canBrew(selected)){feedbackLine('Finish '+names[brewKeys[selected]]+' to unlock the '+brewers[selected]+'.');return}
+  method=selected;steps=recipe(0,method)}
+ else if(selected)return fault(task.joke);
+ finish();
+}
+function finish(){
+ if(state!=='playing')return;
+ $('feedback').textContent='';noise(.068,.13,1300);sound(594,.17,'triangle',878);
+ if(task.type==='wash')noise(.54,.23,5400);
+ if(index+1<steps.length){index++;setTask(true);return}
+ const completed=level,first=!earned(level);
+ const bonus=brewRewards[level]||(level===7?'Burr grinder':'');
+ $('reward').innerHTML='<span class="small">'+(first?'Equipment unlocked':'Already in your kitchen')+'</span><br><strong>'+prizes[level]+(bonus?' + '+bonus:'')+'</strong>'+(first?'<br><i>'+(level===6?'You may now outsource the dishes.':'You bought it yourself. Imagine that.')+'</i>':'');
+ records[level]=Math.max(score,records[level]??0);
+ checkpoint=null;if(!FIXED_SEED){saved.remove('state');saved.set('results',records)}
+ $('resultName').textContent=names[level]+(level?'':' / '+brewers[method]);
+ $('receipt').innerHTML=[['Steps completed',steps.length],['Dishes washed',gear[level].length],['Mistakes',errors+' × −4'],...(illness?[['Undercooked chicken','−'+illness]]:[]),['Delivery fees','$0.00'],['Grade',score+' / 100']].map(([k,v])=>'<div><span>'+k+'</span><b>'+v+'</b></div>').join('');
+ level=route(level)[rank(level)+1]??0;
+ $('next').textContent=level?'Next · '+names[level]:'Coffee tutorial';
+ endRound(true,{title:score>=90?'Spotless!':'Dinner survived.',detail:closing[completed]});
+ say(14);[523,659,784].forEach(f=>sound(f,.72,'sine',f,.075));
+}
+function act(){
+ if(cycle)return;
+ if(!focus)return visit(task.s);
+ switch(task.type){
+ case 'action':return finish();
+ case 'brew':case 'choose':return choose(0);
+ case 'wash':if(progress>=1)return finish();break;
+ case 'time':
+  if(!running){running=true;sound(330,.12,'triangle',475);renderPrompt();return}
+  if(Math.abs(progress-center())<=width())return finish();
+  return fault(progress<center()?'Too soon. Let it reach the green zone.':'A little late. Stop in the green zone.');
+ case 'chop':return slice();
+ case 'probe':return probe&&temperature>=165?checkDinner():roast();
+ }
+}
+function rub(amount){
+ if(progress>=1)return;
+ const before=progress;progress=Math.min(1,progress+amount/task.n);
+ if(Math.floor(before*task.n*2)!==Math.floor(progress*task.n*2))noise(.177,.17,task.type==='wash'?5500:1180);
+ if(progress>=1){holding=false;drag=null;if(task.type==='wash')renderPrompt();else finish()}
+}
+function screenInput(code){
+ if(code==='KeyV'){toggleVoice();return true}
+ if(code==='KeyR'){toBook();return true}
+ if(state==='title'&&['ArrowUp','ArrowDown','KeyW','KeyS'].includes(code)){
+  const path=route(level),next=path[(rank(level)+(/Up|KeyW/.test(code)?path.length-1:1))%path.length];
+  if(!unlocked(next)){showGear(next);return true}
+  level=next;book();return true;
+ }
+ return false;
+}
+function build(){
+ sun.shadow.bias=-.0004;sun.shadow.normalBias=.012;
+ room();tools3D();
+ $('voice').textContent=narrator?'On':'Off';$('toggle').textContent='Captions '+(narrator?'on':'off');
+ tags=places.map((p,i)=>{
+  const t=document.createElement('div'),b=document.createElement('button');
+  b.onclick=()=>visit(i);t.append(b);$('tags').append(t);return t;
+ });
+ $('book').onclick=$('toMenu').onclick=$('library').onclick=toBook;
+ $('start').onclick=$('next').onclick=begin;
+ $('track').onclick=()=>{level=level>=10?(checkpoint?.level>=10?0:available()):(checkpoint?.level>=10?checkpoint.level:earned(10)?11:10);book()};
+ $('voice').onclick=$('toggle').onclick=toggleVoice;
+ $('pause').onclick=()=>show('paused');$('resume').onclick=()=>show('playing');
+ $('restart').onclick=()=>{checkpoint=null;begin()};
+ $('closeHelp').onclick=()=>show(_helpFrom);
+ book();
+ canvas.addEventListener('pointerdown',e=>{
+  if(state!=='playing'||e.button!==0||cycle)return;
+  if(!focus){
+   pointer.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);
+   const p=pickPlane(.29);if(p&&Math.abs(p.z)<1.32)visit(clamp(Math.round(p.x/2)+2,0,4));
+  }else if(task.type==='chop'){
+   pointer.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);
+   if(!cutDelay&&pointBlade())slice();
+  }else if(['stir','wash'].includes(task.type)&&progress<1){
+   drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);
+  }else if(!choices.length)act();
+ });
+ canvas.addEventListener('pointermove',e=>{
+  if(state==='playing'&&focus&&task.type==='chop'&&!cutDelay)pointBlade();
+  if(!drag||state!=='playing')return;
+  const x=e.clientX,y=e.clientY,dx=x-drag.x,dy=y-drag.y;
+  if(task.type==='wash'){
+   if(Math.sign(dx)!==Math.sign(lastMove))lastMove=0;
+   lastMove+=dx;
+   if(Math.abs(lastMove)>innerHeight*.13){rub(.5);lastMove=0}
+  }else if(task.type==='stir'){
+   const ang=Math.atan2(dy,dx),delta=ang-turn;
+   if(Math.hypot(dx,dy)<3)return;
+   if(Math.cos(delta)>-.4)rub(Math.abs(Math.atan2(sin(delta),cos(delta)))/(2*PI));
+   turn=ang;
+  }
+  if(drag)drag={x,y};
+ });
+ for(const name of ['pointerup','pointercancel','blur'])addEventListener(name,()=>{drag=null;holding=false});
+ addEventListener('blur',()=>{if(state==='playing')show('paused')});
+}
+let booted=false;
+function resized(){camera.fov=camera.aspect<1?60:50;camera.updateProjectionMatrix()}
+function fxForSound(t){return ['fill','pour','boil','simmer','moka'].includes(t.fx)}
+function update(dt){
+ if(wasPressed('voice'))toggleVoice();
+ if(wasPressed('book'))return toBook();
+ if(cycle){
+  cycle=Math.min(1,cycle+dt*.34);
+  if(cycle===1){index=steps.length-1;finish()}
+  return;
+ }
+ if(wasPressed('dishwasher'))return runMachine();
+ if(wasPressed('back')){sceneView();setTask(false);return}
+ if(!focus){
+  goalX=clamp(goalX+(+isHeld('right')-isHeld('left'))*dt*4.3,-4,4);
+  goalZ=clamp(goalZ+(+isHeld('down')-isHeld('up'))*dt*3.4,2.35,5.5);
+
+ }
+ if(task.type==='chop'&&focus)cutting(dt);
+ if(task.type==='probe'&&focus){
+  if(wasPressed('two'))return checkDinner();
+  if(wasPressed('action'))return act();
+  if(running){
+   probeTime+=dt;temperature=Math.min(186,123+Math.floor(probeTime*9));
+   if(temperature===186)roast();
+  }
+  return;
+ }
+ if(running){
+  if((fxForSound(task))&&Math.floor(progress*18)!==Math.floor((progress+dt*(level>=10?.152:.22+.022*rank(level)))*18))noise(.27,.101,task.fx==='boil'?1550:3100);
+  progress+=dt*(level>=10?.152:.22+.022*rank(level));
+  if(progress>=1){if(center()+width()>=.999)return finish();return fault('You missed the window. Stop in green.')}
+ }
+ if(wasPressed('action'))return act();
+ if(focus&&choices.length){
+  for(let i=0;i<5;i++)if(wasPressed(['one','two','three','four','five'][i]))return choose(i);
+ }
+ if(focus&&['stir','wash'].includes(task.type)&&(holding||isHeld('action')))rub(dt*1.93);
+}
+function stoveStep(){return task.s===2||task.label==='Take a sip'}
+function draw(dt){
+ booted=true;
+ const live=state==='playing',menu=state==='title',a=parts,fx=task.fx;
+ const active=live||state==='won';
+ if(wasLive!==active){
+
+  wasLive=active;drag=null;holding=false;
+ }
+ if(active&&remaining>0&&(remaining-=dt)<=0)silence();
+ if(live){clock+=dt;anim=Math.max(0,anim-dt);if((feedback-=dt)<0)$('feedback').textContent=''}
+ const damp=(x,y)=>T.MathUtils.damp(x,y,7,dt);
+ viewX=damp(viewX,menu?-1.62:goalX);
+ viewZ=damp(viewZ,menu?3.58:goalZ);
+ aim=damp(aim,menu?.64:targetY);eye=damp(eye,menu?1.64:targetEye);
+ camera.position.set(viewX,eye,viewZ);camera.lookAt(viewX,aim,0);camera.updateMatrixWorld();
+ if(live){
+  tags.forEach((tag,i)=>{
+   ref.set(locations[i],i===4?.34:.96,0).project(camera);
+   tag.hidden=focus||Math.abs(ref.x)>.884||(innerWidth<760&&i!==task.s);
+   tag.style.left=(ref.x+1)*50+'%';tag.style.top=(1-ref.y)*50+'%';
+  });
+  $('soundinfo').textContent='M Sound '+(_muted?'off':'on')+'　V Captions '+(narrator?'on':'off')+'　Esc Pause';
+  $('subtitle').style.bottom=innerHeight-$('order').getBoundingClientRect().top+10+'px';
+  if(focus){
+   $('needle').style.left=100*progress+'%';$('fill').style.width=100*(cycle||progress)+'%';
+   const amt=Math.round(progress/center()*task.target);
+   $('readout').textContent=cycle?Math.floor(cycle*100)+'%':task.type==='time'?(fx==='moka'?(progress<center()-width()?'Dark':progress>center()+width()?'Sputter':'Pale'):(fx==='boil'||fx==='simmer'||fx==='press'?Math.min(100,amt):amt)+' / '+task.target+' '+task.unit):task.type==='chop'?hit+' / '+task.n:Math.floor(progress*100)+'%';
+  }
+ }
+ const wash=task.type==='wash',coffee=level===0,atSink=task.s===0;
+ const boiling=running&&['boil','simmer','chili','sauce','pasta','ramen','mac','moka','steep','bake'].includes(fx);
+ const pouring=running&&fx==='pour',chopping=task.type==='chop';
+ const drip=method===4&&coffee,grinding=coffee&&(task.fx==='grind'||task.title==='Set the burr grinder');
+ a.kettle.visible=coffee&&method!==4&&!wash&&!stoveStep()&&!grinding;
+ a.drip.visible=(menu||drip)&&!wash;
+ a.carafe.visible=a.drip.visible;
+ a.carafe.position.set(index===1&&!menu?-4:-2.35,index===1&&!menu?.082:.108,index===1&&!menu?.1:.22);
+ a.java.visible=fx==='drip'||task.label==='Take a sip';
+ a.java.scale.y=fx==='drip'?progress*2.2:2;
+ a.drips.visible=fx==='drip'&&running;
+ a.grinder.visible=grinding;a.dial.visible=earned(7);
+ a.grinder.rotation.z=running?.024*sin(clock*37):0;
+ a.kettle.children[0].material=mat(earned(9)?copper:gold);
+ a.kettle.position.set(-2.43,.043,.172);
+ if(coffee&&index===1)a.kettle.position.set(-4,.08,.1);
+ if(pouring)a.kettle.position.set(-2.385,.995,.37);
+ a.kettle.rotation.z=pouring?-.84:0;
+ a.mug.visible=menu||coffee&&!grinding&&!wash&&!(method===1&&index>0&&task.label!=='Take a sip');
+ a.mug.position.x=-1.6;
+ a.mug.liquid.material=mat(task.label==='Take a sip'||menu?bean:0xe8d0a1);
+ a.lid.visible=menu||index!==1;
+ a.measure.visible=fx==='weigh';if(a.measure.visible){a.kettle.visible=a.drip.visible=a.carafe.visible=false}
+ a.grounds.scale.y=.012+.09*progress;
+ if(method===2&&!menu&&task.label!=='Take a sip')a.mug.visible=false;
+ a.methods.forEach((m,i)=>{m.visible=coffee&&i===method&&index>=4&&!wash&&task.label!=='Take a sip'&&!menu});
+ const stoveMoka=coffee&&method===2&&task.s===2;
+ a.methods[2].position.set(stoveMoka?-.42:-1.59,stoveMoka?.125:.05,.36);
+ a.piston.position.y=a.rod.position.y=fx==='press'?-.259*progress:0;
+ a.stream.visible=running&&fx==='fill'||pouring||wash&&progress===1;
+ const endY=method===2?.63:method===1?.56:method===3?.808:.646;
+ a.stream.position.set(pouring?-1.61:-4,pouring?(.885+endY)/2:.589,pouring?.36:.09);
+ a.stream.scale.y=pouring?.885-endY:.31;
+ const filling=atSink&&fx==='fill'&&!coffee;
+ a.pot.visible=menu||[1,2,3,4,6,8].includes(level)&&!wash;
+ a.tacos.visible=level===7&&task.s===3&&index>=8;
+ a.sk.visible=(level===7&&index>=2||level===9&&fx==='chicken')&&!wash;
+ a.fry.visible=level===9;a.beef.visible=level===7;a.beef.rotation.y=progress*5;
+ a.bread.visible=level===9&&task.s===3&&index<6;
+ a.rice.visible=level===8&&index>=9&&!wash;
+ a.serving.visible=task.label==='Serve'&&task.s===2;
+ a.curls.visible=level===1||level===3;a.spots.visible=!a.curls.visible;
+ a.portion.material=mat([bean,0xc58043,gold,0xb73412,0xa43414][level]??red);
+ a.spots.children.forEach((o,i)=>o.material=mat(level===4?(i%2?bean:red):level===8?(i%3?enamel:bean):gold));
+ a.pot.position.set(filling?-4:-.22,filling?.093:.127,filling?.152:.254);
+ a.small.visible=menu||[3,6].includes(level)&&!wash&&!chopping&&index>2;
+ a.flame.visible=task.s===2&&running;
+ const donePasta=task.label==='Serve'||task.title==='Make the cheese sauce';
+ const contents=level===8?(fx==='trinity'?'onion':'chili'):donePasta?[null,'ramen','cheese','red','chili'][level]:fx;
+ a.water.material.color.set(['red','chili','sauce','simmer'].includes(contents)?0xaa3219:contents==='cheese'?gold:contents==='ramen'?0xc27832:0x77bed0);
+ a.noodles.visible=contents==='ramen'||['pasta','red'].includes(contents)&&level===3;
+ a.noodles.rotation.y=progress*PI*3;
+ if(a.noodles.visible)a.water.material.color.set(contents==='red'?red:0xc27b38);
+ a.food.visible=!a.noodles.visible&&['ramen','onion','mac','simmer','chili','pasta','cheese','red','sauce'].includes(contents);
+ a.food.children.forEach((o,i)=>o.material=mat(contents==='chili'||contents==='simmer'?(i%2?bean:red):fx==='onion'?enamel:gold));
+ a.food.rotation.y=progress*task.n*PI*2||0;
+ a.bubbles.forEach((o,i)=>{o.visible=boiling&&task.s===2;o.position.y=.45+.092*((clock*2+i*.13)%1);o.scale.setScalar((.013+.018*sin(clock*11+i)**2)*(.5+progress))});
+ drawBoard(dt,chopping&&earned(2));
+ a.mix.visible=(level===5||level===6)&&task.s===3&&!['Layer','Scoop dough','Serve'].includes(task.label)&&fx!=='rest'&&!chopping&&index>0;
+ a.batter.material.color.set(level===5?(index>=5?0xe8aa62:0xffdb81):red);
+ a.tray.visible=!wash&&([5,6].includes(level)&&(fx==='bake'||fx==='rest'||task.label==='Serve'||task.label==='Layer'||task.title==='Finish the top')||level>=10&&index>=2||level===9&&index>=8);
+ a.cookies.visible=level===5;a.casserole.visible=level===6||level===11;a.pizza.visible=level===10;a.cutlets.visible=level===9;
+ a.ovenLight.visible=fx==='bake'&&running||fx==='probe';
+ if(a.ovenLight.visible){a.tray.position.set(3.926,-1.26,1.128);a.tray.rotation.x=.26;a.tray.scale.setScalar(.72)}
+ else{a.tray.position.set(2,.14,.32);a.tray.rotation.x=0;a.tray.scale.setScalar(1)}
+ a.mixer.visible=level===5&&earned(4)&&(fx==='butter'||task.label==='Mix in');
+ a.whisk.rotation.y=progress*45;
+ a.chips.visible=level===5&&index>=5;
+ a.machine.visible=earned(6);
+ a.lamp.material=mat(cycle&&sin(clock*12)>0?gold:teal);
+ a.pot.children[0].material=mat(level===4||level===8?teal:red);
+ a.spoon.visible=task.type==='stir'&&!a.mixer.visible;
+ const angle=progress*(task.n||1)*2*PI;
+ a.spoon.scale.setScalar(coffee?.65:1);
+ a.spoon.position.set((coffee?-1.6:task.s===2?-.22:2)+cos(angle)*(coffee?.085:.23),coffee?.498:.632,.25+sin(angle)*(coffee?.07:.22));
+ a.spoon.rotation.z=-.4+.2*sin(angle);
+ a.wash.visible=a.scrub.visible=wash&&!cycle;
+ for(const [key,item] of Object.entries(a.dishes))item.visible=key===task.dish;
+ a.rack.forEach((o,i)=>o.visible=wash&&i<task.k);
+ const dishY=['Teaspoon','Spoon','Fork','Sheet pan','Board','Plate','Baking dish'].includes(task.dish)?.09:['Mug','Brewer','Measuring cup'].includes(task.dish)?.32:['Bowl','Mixing bowl'].includes(task.dish)?.17:.26;
+ a.scrub.position.set(-4+.204*cos(angle),dishY+.19,.203);
+ a.grime.forEach(o=>o.position.y=dishY);
+ a.grime.forEach((o,i)=>o.visible=i>=progress*10);a.foam.forEach((o,i)=>o.visible=i<progress*28);
+ a.steam.forEach((o,i)=>{
+  o.visible=boiling||coffee&&task.label==='Take a sip';
+  if(!o.visible)return;
+  const f=(clock*.77+i/13)%1;
+  o.position.set((coffee?stoveMoka?-.42:fx==='boil'?-2.38:-1.6:task.s===4?4:-.22)+sin(i*4+f*3)*.196,(task.s===4?-.95:.59)+f*.8,task.s===4?1.25:.292);
+  o.material.opacity=(1-f)*.44;o.scale.setScalar(.2+.27*f);
+ });
+}
+
+// =============================================================================
+// THE FRAME, PART TWO: screens, rounds and the loop. Keep it.
+// =============================================================================
+$('best').textContent = best === null ? '—' : formatScore(best);
+
+function show(next) {
+  state = next;
+  for (const id of ['title', 'paused', 'over', 'help']) $(id).classList.toggle('show', id === next || (id === 'over' && next === 'won'));
+}
+
+function startRound() {
+  reset();
+  _stepPressed.clear();               // the key that started the round is not its first move
+  _stepClicks.clear();
+  show('playing');
+  sound(440, 0.12, 'square', 880);
+}
+
+function endRound(won, { title, detail } = {}) {
+  if (state !== 'playing') return;
+  // A first round that scored nothing sets no best worth cheering.
+  const isBest = BEST_IS === 'lower' ? won && (best === null || score < best) : score > (best ?? 0);
+  if (isBest) { best = score; saved.set('best', best); $('best').textContent = formatScore(best); }
+  $('over-title').textContent = title ?? (won ? 'YOU WIN' : 'GAME OVER');
+  $('over-detail').textContent = detail ?? `Score ${formatScore(score)}`;
+  $('over-best').textContent = isBest ? 'New best!' : '';
+  show(won ? 'won' : 'over');
+}
+
+for (const line of document.querySelectorAll('.leave')) line.hidden = history.length <= 1;
+
+// The loop: keys → fixed-step simulation → draw → render. Game rules never run in draw.
+const STEP = 1 / 120, _clock = new THREE.Clock();
+let _accumulator = 0;
+
+function frame() {
+  const dt = Math.min(_clock.getDelta(), 0.1);       // a hidden window must not leap ahead
+
+  if (wasPressed('mute')) { _muted = !_muted; saved.set('muted', _muted); }
+  if (state === 'help') {
+    if (_pressed.size) show(_helpFrom);
+  } else if (wasPressed('help') && state !== 'playing') {
+    _helpFrom = state;
+    show('help');
+  } else if ((state === 'title' || state === 'over' || state === 'won') && wasPressed('pause') && history.length > 1) {
+    history.back();                                      // back to Game Vibes, which opened the game
+  } else if (state === 'title' || state === 'over' || state === 'won') {
+    const kept = typeof screenInput === 'function' && [..._pressed].some(code => screenInput(code));
+    if (!kept && (wasPressed('action') || wasClicked(0))) startRound();
+  } else if (state === 'paused') {
+    if (wasPressed('pause')) show('playing');
+    else if (wasPressed('leave') && history.length > 1) history.back();   // back to Game Vibes, mid-round
+  } else if (wasPressed('pause')) {
+    show('paused');
+  } else {
+    _accumulator += dt;
+    for (let steps = 0; _accumulator >= STEP && steps < 12 && state === 'playing'; steps++) {
+      _inStep = true;
+      update(STEP);
+      _inStep = false;
+      _stepPressed.clear();
+      _stepClicks.clear();
+      _accumulator -= STEP;
+    }
+  }
+  if (state !== 'playing') { _accumulator = 0; _stepPressed.clear(); _stepClicks.clear(); }
+  _pressed.clear();
+  _clicks.clear();
+
+  if (typeof draw === 'function') draw(dt, _accumulator / STEP);
+  $('score').textContent = formatScore(score);
+  shake = Math.max(0, shake - dt);
+  const shakeX = (Math.random() - 0.5) * shake, shakeY = (Math.random() - 0.5) * shake;
+  camera.position.x += shakeX;
+  camera.position.y += shakeY;
+  renderer.render(scene, camera);
+  camera.position.x -= shakeX;
+  camera.position.y -= shakeY;
+}
+
+build();
+if (typeof resized === 'function') resized();
+reset();
+renderer.setAnimationLoop(frame);
+</script>
+</body>
+</html>
