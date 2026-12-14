@@ -4,7 +4,7 @@ Somewhere, a barista is waiting for you. Today, she will wait in vain.
 
 A first-person cooking parody in one 3D kitchen. There are twelve lessons, five ways to make coffee and absolutely no way to leave someone else the dishes.
 
-![Game icon](icon.svg)
+![First-person coffee tutorial in the kitchen](kitchen.png)
 
 ## Play offline
 
