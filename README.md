@@ -4,11 +4,11 @@ Somewhere, a barista is waiting for you. Today, she will wait in vain.
 
 A first-person cooking parody in one 3D kitchen. There are twelve lessons, five ways to make coffee and absolutely no way to leave someone else the dishes.
 
-![First-person coffee tutorial in the kitchen](kitchen.png)
+![The kitchen and the coffee tutorial](kitchen.png)
 
 ## Play offline
 
-[Download the game](https://github.com/AirBuddDwyer/back-to-the-kitchen-simulator/archive/refs/heads/main.zip), unzip the entire folder and open `index.html` in a WebGL 2 browser. Keep `three.min.js` next to it. No package manager, account or server required.
+[Download the game](https://github.com/AirBuddDwyer/back-to-the-kitchen-simulator/archive/refs/heads/main.zip), unzip the entire folder and open `index.html` in a WebGL 2 browser. Keep `three.min.js` and `box-art.png` next to it. No package manager, account or server required.
 
 Press Space to start with coffee. Or pick **Easy start** for two frozen dinners with slower timers. Finish a lesson and wash up to unlock the next tool and recipe. Click a locked row to see what you need. Follow the yellow marker. Click the button to start a timed action, then stop it in the green zone. Ordinary mistakes cost four points. Serving undercooked chicken fails the dish, makes your husband sick and costs 25 points. Retry from the oven. Kitchen time is compressed. At home, use the instructions for your equipment and ingredients.
 
@@ -50,7 +50,7 @@ Each dish ends at the sink. Scrub every item, then rinse it and put it on the ra
 | Backspace | Return to the kitchen view |
 | R | Recipe book |
 | Esc or P | Pause and access Restart dish |
-| M / V | Toggle all audio / toggle captions |
+| M / V | Toggle all audio / toggle narration |
 | ? | Show controls from the menu or pause screen |
 
 ## Kitchen notes
@@ -59,6 +59,6 @@ The illness scene is a game penalty. At home, use a food thermometer to check th
 
 ## Credits
 
-The public edition uses captioned narration and a custom illustrated cover.
+The narrator is a synthetic Werner Herzog parody. Werner Herzog did not record the lines or endorse this game. The title screen features the [revised *Cooking Simulator* box art](box-art.png).
 
 Built with the [Omarchy Game Vibes template](OMARCHY-LICENSE.txt) and [Three.js](https://threejs.org/) r180. The bundled Three.js build is distributed under the [MIT license](THREE-LICENSE.txt). All art, captions, sounds and game logic load locally.
